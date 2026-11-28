@@ -42,7 +42,8 @@ Every user-owned table has `workspace_id`; membership table exists; no multi-use
 
 ### ADR-004 Contract-first REST with Zod → OpenAPI — Proposed
 - **Alternatives**: tRPC (not usable by Android), GraphQL, hand-written OpenAPI.
-- **Consequences**: Zod library/generator compatibility must be verified (T-002); shared fixtures enforce Android/web agreement.
+- **Status note (T-002)**: Generator compatibility verified using `@asteasolutions/zod-to-openapi` and `@redocly/cli`. Shared contracts package established at `@vitaliq/contracts`. Detailed domain contract invariants recorded in ADR-016.
+- **Consequences**: Zod library/generator compatibility verified in T-002; shared fixtures enforce Android/web agreement.
 
 ### ADR-005 Typed domain tables + narrow observations table; no raw payload store — Accepted [C partially]
 - **Alternatives**: single generic EAV/JSON table; one table per metric.
@@ -83,6 +84,20 @@ Low runtime weight, accessible primitives; chart library chosen at T-012.
 
 ### ADR-015 Source priority and unavailable metrics — Proposed
 Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displayed unless a verified access path or manual entry exists.
+
+### ADR-016 Contract Design and Schema Constraints (T-002) — Accepted [C owner approvals 2026-11-28]
+- **Context**: T-002 implements `@vitaliq/contracts` as the single source of truth for REST endpoints, Zod validation, shared synthetic fixtures, and deterministic OpenAPI 3.1 generation.
+- **Decisions**:
+  1. **Blood Pressure arm and body position**: Optional in create requests, defaulting to `unknown`; required in stored response representations.
+  2. **Notes text**: Preserved as unconstrained nullable text across measurements (no arbitrary character limit).
+  3. **Device response representation**: Always present and nullable in measurement responses (`device: z.record(z.string(), z.unknown()).nullable()`), remaining an open object pending hardware integration specs.
+  4. **PostgreSQL smallint bounds**: Applied to `session_index`, `minutes_after_meal`, and `tz_offset_minutes` (-32768 to 32767).
+  5. **Glucose meal timing**: `minutes_after_meal` is optional; permitted only when `context === 'after_meal'`.
+  6. **Time model & local date**: Calendar date validation strictly via `validateLocalDateConsistency(measured_at + tz_offset_minutes)` for `local_date`; `tz_id` independent of offset calculations; no alternative field such as `measured_at_local`.
+  7. **Glucose request semantics**: Client submits `original_value` and `original_unit`; canonical `value_mg_dl` is optional on create and required on response; no undocumented alternative fields (e.g. `value_mmol_l`); server conversion calculation is deferred to backend service logic (T-006).
+  8. **Pagination**: Cursor-based (`?limit=50&cursor=...`), default limit 50, maximum limit 200.
+  9. **OpenAPI Operation Scope**: Strictly limited to documented PUT-by-ID operations (`PUT /api/v1/blood-pressure-readings/{id}` and `PUT /api/v1/glucose-readings/{id}`).
+- **Consequences**: Contracts in `packages/contracts` and generated `openapi.json` adhere to these invariants without drift.
 
 ## 3. Open decisions requiring owner approval
 

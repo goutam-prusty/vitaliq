@@ -33,6 +33,20 @@ describe('Pagination Contracts', () => {
       expect(result.success).toBe(false);
     });
 
+    it('accepts boundary limits 1 and 200', () => {
+      const minResult = paginationQuerySchema.safeParse({ limit: 1 });
+      expect(minResult.success).toBe(true);
+      if (minResult.success) {
+        expect(minResult.data.limit).toBe(1);
+      }
+
+      const maxResult = paginationQuerySchema.safeParse({ limit: 200 });
+      expect(maxResult.success).toBe(true);
+      if (maxResult.success) {
+        expect(maxResult.data.limit).toBe(200);
+      }
+    });
+
     it('rejects limit less than 1', () => {
       const result = paginationQuerySchema.safeParse(invalidPagination.query_zero_limit);
       expect(result.success).toBe(false);

@@ -59,6 +59,38 @@ describe('Glucose Contracts', () => {
       }
     });
 
+    it('accepts after_meal context when minutes_after_meal is omitted or null', () => {
+      const omittedMinutes = {
+        ...validMmolLReq,
+        context: 'after_meal',
+        minutes_after_meal: undefined,
+      };
+      const resultOmitted = glucoseCreateRequestSchema.safeParse(omittedMinutes);
+      expect(resultOmitted.success).toBe(true);
+
+      const nullMinutes = {
+        ...validMmolLReq,
+        context: 'after_meal',
+        minutes_after_meal: null,
+      };
+      const resultNull = glucoseCreateRequestSchema.safeParse(nullMinutes);
+      expect(resultNull.success).toBe(true);
+    });
+
+    it('rejects undocumented alternative fields like value_mmol_l or measured_at_local', () => {
+      const withUndocumentedField = {
+        ...validMgDlReq,
+        value_mmol_l: 5.27,
+      };
+      expect(glucoseCreateRequestSchema.safeParse(withUndocumentedField).success).toBe(false);
+
+      const withMeasuredAtLocal = {
+        ...validMgDlReq,
+        measured_at_local: '2026-11-28',
+      };
+      expect(glucoseCreateRequestSchema.safeParse(withMeasuredAtLocal).success).toBe(false);
+    });
+
     it('rejects unknown fields on write due to strict schema', () => {
       const result = glucoseCreateRequestSchema.safeParse(invalidUnknownField);
       expect(result.success).toBe(false);

@@ -42,7 +42,11 @@
 - **Owner Approval (2026-11-28, T-002):** `notes` unconstrained nullable text across measurements.
 - **Owner Approval (2026-11-28, T-002):** `device` always present and nullable in measurement responses; represented as open object when non-null pending detailed nested specification.
 - **Owner Approval (2026-11-28, T-002):** `session_index`, `minutes_after_meal`, and `tz_offset_minutes` use full PostgreSQL `smallint` range.
-- **Owner Approval (2026-11-28, T-002):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations.
+- **Owner Approval (2026-11-28, T-002):** Glucose `minutes_after_meal` optional, permitted only when `context === 'after_meal'`.
+- **Owner Approval (2026-11-28, T-002):** Glucose request semantics require `original_value` and `original_unit`; canonical `value_mg_dl` optional on create (no `value_mmol_l`); server conversion logic deferred to T-006.
+- **Owner Approval (2026-11-28, T-002):** Time model validated as `local_date` against `measured_at + tz_offset_minutes` with `tz_id` independent; no `measured_at_local`.
+- **Owner Approval (2026-11-28, T-002):** Pagination default limit 50, maximum limit 200 (`?limit=50&cursor=...`).
+- **Owner Approval (2026-11-28, T-002):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations (`/api/v1/blood-pressure-readings/{id}`, `/api/v1/glucose-readings/{id}`). Detailed contract ADR recorded in ADR-016.
 
 ## 4. Proposed (awaiting owner approval)
 
