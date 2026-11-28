@@ -1,0 +1,271 @@
+# API Specification
+
+Contract-first REST. The OpenAPI 3.1 document is generated from Zod schemas in `packages/contracts` (ADR-004) and published at `/api/v1/openapi.json` (authenticated in production; committed copy in repo). This document defines conventions and the endpoint inventory; the OpenAPI file is the machine contract. Examples are illustrative.
+
+## 1. Base and versioning
+
+- Base path: `/api/v1`. Breaking changes → `/api/v2`; additive changes (new optional fields, new endpoints) stay in v1. Clients must ignore unknown response fields.
+- Android sends `X-Client-Version` and `X-Client-Id` (UUID generated at install). Server may return `426 Upgrade Required` problem if the client is below a supported minimum.
+- JSON only (`application/json; charset=utf-8`). Timestamps ISO 8601 UTC with `Z`; local context sent as separate fields.
+
+## 2. Resource naming
+
+Plural nouns, kebab-case: `/blood-pressure-readings`, `/glucose-readings`, `/observations`, `/body-composition-measurements`, `/sleep-sessions`, `/exercise-sessions`, `/foods`, `/meal-logs`, `/lab-imports`, `/lab-reports`, `/lab-results`, `/devices`, `/profile`, `/sync/*`, `/exports`, `/dashboard/*` (read models).
+
+Sub-resources only when ownership is strict: `/meal-logs/{id}/items`, `/foods/{id}/servings`.
+
+## 3. Authentication
+
+| Client | Mechanism |
+|---|---|
+| Web | Better Auth cookie session (`HttpOnly`, `Secure`, `SameSite=Lax`), CSRF protection for state-changing cookie-auth requests (Origin check + token per Better Auth defaults — verify). |
+| Android | `Authorization: Bearer <token>` obtained from Better Auth sign-in (bearer/token plugin — **Needs verification**; fallback: app-specific refresh/access token pair implemented in `auth` module, OD-05). Stored in Android Keystore-backed encrypted storage. |
+
+Auth endpoints (`/api/auth/*`) are owned by Better Auth and documented there. Vitaliq-specific: `POST /api/v1/me/sessions/revoke`, `GET /api/v1/me/sessions`.
+
+## 4. Authorization
+
+Every handler: resolve session → user → workspace via guard; reject with `401` (no/invalid session) or `403` (no membership). Workspace ID is **never** accepted from the request body/query. Cross-workspace access returns `404`, not `403`, for entity IDs to avoid existence leaks.
+
+## 5. Request/response conventions
+
+### 5.1 Envelope
+Single resource: the object itself. Collections:
+```json
+{
+  "data": [ { "...": "..." } ],
+  "page": { "next_cursor": "opaque", "has_more": true }
+}
+```
+
+### 5.2 Pagination
+Cursor-based: `?limit=50&cursor=…` (max `limit` 200). Cursors are opaque, encode `(sort_key, id)`. Default order: newest first by measurement time unless endpoint states otherwise.
+
+### 5.3 Filtering
+`from`, `to` (ISO instants) or `local_date_from`, `local_date_to` (dates); `source`, `device_id`, `include_deleted=false`; resource-specific filters (e.g. `context=fasting`, `metric=steps`).
+
+### 5.4 Errors (RFC 9457 problem details)
+```json
+{
+  "type": "https://health.goutamprusty.com/problems/validation-error",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "One or more fields are invalid.",
+  "instance": "/api/v1/blood-pressure-readings",
+  "request_id": "01JXYZ…",
+  "errors": [ { "path": "systolic_mmhg", "code": "must_exceed_diastolic", "message": "Systolic must be greater than diastolic." } ]
+}
+```
+Problem types: `validation-error` 422, `unauthenticated` 401, `forbidden` 403, `not-found` 404, `conflict` 409 (version conflict; includes current server version), `idempotency-mismatch` 422, `rate-limited` 429 (with `Retry-After`), `payload-too-large` 413, `upgrade-required` 426, `internal` 500. Messages must never echo health values from other records; field messages may reference the submitted field only.
+
+### 5.5 Validation
+Zod at the edge; unknown fields rejected (`strict`) on writes. Hard bounds (DB) are wider than soft warnings; soft warnings are returned as `warnings[]` in 2xx responses (not errors).
+
+### 5.6 Idempotency
+- Sync writes: each operation carries `client_op_id` (UUIDv7) — see §9.
+- Non-sync POSTs that create things (e.g. `/lab-imports`, `/exports`): optional `Idempotency-Key` header; same key + same body returns the original response; same key + different body → `422 idempotency-mismatch`. Keys stored ≥ 30 days.
+- Entity creation with a client-supplied `id` (UUIDv7) is idempotent by design: `PUT /{resource}/{id}` creates or returns the existing equal record.
+
+### 5.7 Concurrency
+Updates require `base_version`; mismatch → `409` with `current` representation. `PATCH` for partial updates.
+
+### 5.8 Rate limits (initial)
+Sign-in: 5/min/IP and 10/hour/account. Import validate: 20/hour. General authenticated: 600/min. Mechanism and storage (in-memory vs. Postgres vs. Upstash) are an open decision (OD-10); Better Auth has built-in rate limiting for its endpoints.
+
+## 6. Endpoint inventory (MVP)
+
+### 6.1 Profile and devices
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/profile` | current profile + latest profile version |
+| PATCH | `/profile` | preferences (timezone, units, dietary prefs, goals) |
+| GET | `/profile/versions` | list |
+| POST | `/profile/versions` | new version with `effective_from` (height, DOB, sex) |
+| GET/POST/PATCH | `/devices`, `/devices/{id}` | owner-managed device list |
+
+### 6.2 Blood pressure
+| Method | Path |
+|---|---|
+| GET | `/blood-pressure-readings` (filters: `from`,`to`,`session_id`) |
+| PUT | `/blood-pressure-readings/{id}` (create/idempotent upsert with client UUID) |
+| PATCH | `/blood-pressure-readings/{id}` (`base_version`) |
+| DELETE | `/blood-pressure-readings/{id}` (soft) |
+| GET | `/blood-pressure-readings/summary?from&to&group=day|session` (computed averages) |
+
+Example create:
+```json
+PUT /api/v1/blood-pressure-readings/0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001
+{
+  "systolic_mmhg": 128,
+  "diastolic_mmhg": 82,
+  "pulse_bpm": 71,
+  "measured_at": "2026-11-28T02:35:00Z",
+  "tz_offset_minutes": 330,
+  "tz_id": "Asia/Kolkata",
+  "local_date": "2026-11-28",
+  "arm": "left",
+  "body_position": "sitting",
+  "device_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099",
+  "session_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0100",
+  "session_index": 1,
+  "notes": "after breakfast"
+}
+```
+Response `201` (or `200` on replay): the stored object adding `version`, `source`, `created_at`, `warnings`.
+
+### 6.3 Glucose
+Same pattern at `/glucose-readings`. Create body: `original_value`, `original_unit`, `measured_at`, tz fields, `context`, `minutes_after_meal?`, `device_id?`, `notes?`. Server computes `value_mg_dl` and `conversion_factor`; client-supplied canonical value, if any, must match within 0.05 mg/dL or be rejected.
+
+### 6.4 Observations (steps, HR, SpO2, …)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/observations?metric=steps&from&to&group=day` | `group` ∈ `none|hour|day|week|month` aggregated by metric's aggregation rule; missing buckets are **absent**, not zero |
+| POST | `/observations/batch` | up to 500 items; used mainly via sync push |
+| GET | `/metrics` | metric catalogue |
+
+### 6.5 Body composition
+`/body-composition-measurements` (GET list, PUT by id, DELETE). Body includes `values: [{metric_code, value, unit}]`, `is_estimate`, `algorithm_id`, `algorithm_version`, `protocol_version`, `input_snapshot`, `device_id`, `method`.
+
+### 6.6 Sleep and exercise
+`/sleep-sessions` (with embedded `stages[]`), `/exercise-sessions` — GET list/PUT/DELETE, written mostly by sync.
+
+### 6.7 Nutrition
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/foods?q=&category=&source_kind=` | own catalogue |
+| POST/PUT/PATCH/DELETE | `/foods`, `/foods/{id}` | user foods; nutrients map `{ "protein_g": 20.1 }` (absent key = unknown) |
+| GET | `/foods/{id}/servings`, POST | serving definitions |
+| GET | `/food-sources/usda/search?q=` | proxy to USDA FDC; returns candidate foods (not saved) |
+| POST | `/food-sources/usda/import` | `{ fdc_id }` → creates a `database` food with attribution |
+| PUT | `/meal-logs/{id}` | create/replace with items: `{food_id, portion_grams | serving_id+count}`; server computes + snapshots |
+| GET | `/meal-logs?local_date_from&local_date_to` | includes items and computed per-item/total nutrients with `incomplete_nutrients[]` |
+| DELETE | `/meal-logs/{id}` | soft |
+| GET | `/nutrition/summary?from&to&group=day` | totals, per-meal-type, `incomplete` markers |
+
+Example item computation response:
+```json
+{ "food_name": "Paneer", "portion_grams": 150,
+  "nutrients": { "protein_g": 30.0, "energy_kcal": 396 },
+  "unknown_nutrients": ["calcium_mg","iron_mg"],
+  "source_kind": "label" }
+```
+
+### 6.8 Laboratory
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/lab-imports/schema` | current JSON Schema (versioned) |
+| GET | `/lab-imports/prompt?schema_version=1` | prompt text generated server-side |
+| POST | `/lab-imports` | body `{ "schema_version": "1", "payload": { … } }` → validates, creates `draft` batch, returns normalized preview, `errors`/`warnings`, `suspicious[]` |
+| GET | `/lab-imports/{id}` | draft state |
+| PATCH | `/lab-imports/{id}` | edit rows (values, units, names, exclusions) |
+| POST | `/lab-imports/{id}/commit` | transactional; requires `{ "confirm": true }` |
+| DELETE | `/lab-imports/{id}` | discard draft |
+| GET | `/lab-reports`, `/lab-reports/{id}` | |
+| GET | `/lab-results?loinc=&name=&from&to` | trend queries |
+| PATCH | `/lab-results/{id}` | correction via supersession |
+
+Maximum payload 1 MB (413 otherwise). Pasted JSON is parsed server-side only.
+
+### 6.9 Dashboard read models
+`GET /dashboard/overview?from&to` returns latest values per metric (value, unit, measured_at, source, `is_estimate`), series for trend cards (downsampled), and `availability` flags per metric (`available`, `no_data`, `permission_revoked`, `unsupported`). Reasons for a server read-model: one round-trip for the web, consistent BMI logic.
+
+### 6.10 Sync (see §9)
+`POST /sync/push`, `GET /sync/pull`, `POST /sync/clients/register`, `GET /sync/status`, `POST /sync/source-state`.
+
+### 6.11 Data management
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/exports` | start export (synchronous build for MVP volumes; returns download URL or streams ZIP) |
+| GET | `/exports/{id}` | |
+| POST | `/data/purge` | body `{ "confirm_text": "DELETE ALL MY DATA" }`; audit-logged; requires recent re-authentication |
+| GET | `/audit-log?limit=` | owner-visible security events |
+| GET | `/health` | unauthenticated liveness `{status:"ok"}` (no DB detail) |
+
+## 7. Response conventions for measurements
+
+Always include: `id`, `version`, `source` (`{type, display_name}`), `device` (nullable), `measured_at`, tz fields, `is_estimate` where relevant, `status`. Soft-deleted records appear only with `include_deleted=true` and in sync pulls as tombstones.
+
+## 8. Calculated values
+
+Backend-authoritative: glucose canonical conversion, nutrition portion calculations/summaries, BP session averages, BMI display. Android may compute for offline display but treats server results as final after sync (recalculation stability is protected by snapshots).
+
+## 9. Synchronization protocol
+
+### 9.1 Principles
+- Server authoritative; client keeps an outbox.
+- All ops idempotent by `(client_id, client_op_id)`.
+- Pull is cursor-based on `sync_changes.seq`.
+- Device-sourced records (Samsung, HC, scale) are **append-only** from the client's perspective; the client can only create or soft-delete them. Manual entries can be edited from either client.
+
+### 9.2 Register
+`POST /sync/clients/register` `{ client_id, platform:"android", label, app_version }` → `{ server_time, min_supported_version }`.
+
+### 9.3 Push
+```json
+POST /api/v1/sync/push
+{
+  "client_id": "…",
+  "ops": [
+    { "client_op_id": "…", "entity_type": "blood_pressure_reading", "entity_id": "…",
+      "op": "upsert", "base_version": null, "client_created_at": "2026-11-28T02:35:01Z",
+      "data": { "...": "same fields as the REST body" } },
+    { "client_op_id": "…", "entity_type": "glucose_reading", "entity_id": "…",
+      "op": "delete", "base_version": 2 }
+  ]
+}
+```
+Rules: max 200 ops/request; processed **in order** within one request, each in its own savepoint so one failure does not abort the rest; unknown `entity_type` → op `rejected`.
+Response:
+```json
+{
+  "results": [
+    { "client_op_id": "…", "status": "applied", "entity_version": 1, "seq": 10231 },
+    { "client_op_id": "…", "status": "duplicate", "entity_version": 1, "seq": 10231 },
+    { "client_op_id": "…", "status": "conflict", "current": { "...": "server record" } },
+    { "client_op_id": "…", "status": "rejected", "problem": { "type": "…validation-error", "errors": [ ] } }
+  ],
+  "server_time": "…"
+}
+```
+Client behaviour: `applied`/`duplicate` → remove from outbox; `conflict` → apply conflict policy (§9.5); `rejected` → move to **dead-letter** with the error and show in diagnostics (never silently dropped, never retried unchanged); transport/5xx/429 → retry with exponential backoff and jitter (base 5 s, ×2, cap 15 min).
+
+### 9.4 Pull
+`GET /sync/pull?cursor=<seq>&limit=500&entity_types=…` → 
+```json
+{ "changes": [ { "seq": 10240, "entity_type": "blood_pressure_reading", "entity_id": "…", "op": "upsert", "version": 3, "data": { } },
+               { "seq": 10241, "entity_type": "glucose_reading", "entity_id": "…", "op": "delete", "version": 4 } ],
+  "next_cursor": 10241, "has_more": false }
+```
+Client applies changes in `seq` order in one Room transaction, then stores `next_cursor`. Own changes echo back and are applied idempotently (version compare). If `cursor` is older than the compaction horizon, server returns `410 Gone` with `{ "action": "full_resync" }`; the client then runs a full pull by resource (paginated GETs) and resets its cursor.
+
+### 9.5 Conflict policy per record class
+| Class | Policy |
+|---|---|
+| Manual BP/glucose/meal logs edited on two clients | Version check. On conflict the client keeps the server version as the main record and presents the user's local edit as a pending "your change differs" item (manual resolve); no silent last-write-wins for health values. |
+| Device-sourced (scale, Samsung, HC) | No client edits; creates are idempotent (UUID/dedupe key); deletes win; server `source_deleted` marks come from client reports. |
+| Foods | Last-writer-wins on non-nutrient fields; nutrient edits version-checked. |
+| Lab data | Web-only in MVP; no sync conflict. |
+| Profile | Versioned append-only; no conflict. |
+
+### 9.6 Late-arriving records
+Accepted at any time; ordering is by measurement time. Dashboard queries never depend on arrival order. A record older than any previously summarised range just appears.
+
+### 9.7 Timezone correctness
+Client sends instant + offset + tz id + local_date computed from the device/entered timezone at measurement time. Server verifies local_date consistency; mismatch → 422.
+
+### 9.8 Permission changes and source state
+`POST /sync/source-state` reports `{source, data_type, permission_state, last_success_at, last_error_code}` so the server-side diagnostics screen reflects the phone. Revoked permission never deletes data.
+
+### 9.9 Diagnostics
+`GET /sync/status` → per client: last push/pull times, cursor, counts of applied/duplicate/rejected in last 7 days, dead-letter count (reported by client at push time via an optional `diagnostics` field).
+
+## 10. Webhooks
+None in MVP.
+
+## 11. OpenAPI strategy
+
+1. Zod schemas in `packages/contracts` are the single source for request/response shapes (including `PUT` bodies used by sync `data`).
+2. A script generates `openapi.json` (library choice, e.g. `zod-to-openapi`, is a T-002 decision; **Needs verification** of Zod v4 compatibility).
+3. CI fails if the committed `openapi.json` is stale.
+4. Android uses the OpenAPI document to generate Kotlin DTOs (generator choice made at T-013; hand-written DTOs verified by contract tests are an acceptable alternative).
+5. Shared JSON fixtures in `packages/contracts/fixtures` are used by backend tests and Android tests to prove both sides agree.

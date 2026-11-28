@@ -1,0 +1,76 @@
+# Project Status
+
+**Last updated:** 2026-11-28  
+**Updated by:** Google Antigravity (T-001 Implementation)
+
+## 1. Current phase
+
+**Milestone 1 — Foundation (In Progress).**
+- Task **T-001 (Repository and tooling)** is complete and fully verified.
+- Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
+- Health endpoint (`GET /api/v1/health`), server-only environment validation, security headers, quality tooling (ESLint, Prettier, TypeScript strict mode, Vitest), and GitHub Actions CI workflow are established.
+
+## 2. Reality check (what is NOT done)
+
+- No database setup or migrations completed (scheduled for T-003).
+- No authentication system implemented (scheduled for T-004).
+- No production deployment completed. Domain `health.goutamprusty.com` is not configured.
+- No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
+- **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
+- Samsung Health Data SDK production access path is unverified (T-021 spike pending).
+
+## 3. Confirmed decisions (from the owner's brief & approvals)
+
+- Native Android (Kotlin, Compose, Room, Health Connect, Samsung Health Data SDK, BLE) + Next.js/TypeScript web app, one shared backend and database.
+- PostgreSQL (Neon) is the single source of truth; Room is local persistence/sync only.
+- Normalized data; no raw vendor payload store; provenance on every record.
+- Workspace-oriented ownership; single owner at launch.
+- Samsung Health integration read-only.
+- Lab import via pasted JSON from external AI; no built-in OCR/AI; versioned schema; review before import.
+- No AI/MCP/RAG in MVP.
+- REST + OpenAPI; modular monolith; low-cost infrastructure.
+- Production domain `health.goutamprusty.com`.
+- Workflow: ChatGPT coordinator → Google Antigravity → ChatGPT; Claude generates handovers.
+- **Owner Approval (2026-11-28):** OD-01 approved (Vercel Hobby plan for personal, non-commercial MVP).
+- **Owner Approval (2026-11-28):** Monorepo layout confirmed (`apps/web`, `apps/android`, `packages/contracts`, `docs`, `scripts`).
+
+## 4. Proposed (awaiting owner approval)
+
+Decisions ADR-001, 004, 006, 008, 009, 010, 011, 014, 015 and provisional ADR-010-A/B, ADR-013 (see ARCHITECTURE_DECISIONS). MVP scope split in PRODUCT_REQUIREMENTS §6. Task plan T-002 – T-028.
+
+## 5. Pending decisions (owner)
+
+OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-05 Android auth and 2FA timing · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-10 rate-limit storage · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3.
+
+**Blocking the next task (T-002):** None.
+
+## 6. Documentation completed
+
+README; PLANNING_ANALYSIS; PROJECT_OVERVIEW; PRODUCT_REQUIREMENTS; SYSTEM_ARCHITECTURE; DATABASE_DESIGN; API_SPECIFICATION; ANDROID_ARCHITECTURE; WEB_ARCHITECTURE; INTEGRATION_SPECIFICATION; SECURITY_AND_PRIVACY; UI_UX_SPECIFICATION; DEVELOPMENT_ROADMAP; IMPLEMENTATION_PLAN; TESTING_STRATEGY; DEPLOYMENT_AND_OPERATIONS; ARCHITECTURE_DECISIONS; DEVELOPMENT_WORKFLOW; DEVELOPMENT_HANDOVER_TEMPLATE; PROJECT_STATUS; TECH_VERSIONS.
+
+Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS).
+
+## 7. Implementation status
+
+| Milestone | Status | Details |
+|---|---|---|
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 Complete**. T-002 next. |
+| M2 Core data APIs (T-006–T-009) | Not started | |
+| M3 Web MVP (T-010–T-012) | Not started | |
+| M4 Android offline (T-013–T-015) | Not started | |
+| M5 Nutrition + labs (T-016–T-020) | Not started | |
+| M6 Device sources (T-021–T-024) | Not started (gated) | |
+| M7 Release (T-025–T-028) | Not started | |
+
+## 8. Known issues / risks
+
+See PLANNING_ANALYSIS §3 (R1–R14). Top three: Samsung SDK access (R1), cross-source duplicates (R2), sync correctness (R9).
+
+## 9. Backlog (not scheduled)
+
+Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
+
+## 10. Next action
+
+1. Owner and development coordinator review T-001 completion report.
+2. Next implementation task: **T-002 Contracts package and OpenAPI generation**.

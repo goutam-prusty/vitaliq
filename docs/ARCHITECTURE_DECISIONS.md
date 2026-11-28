@@ -1,0 +1,108 @@
+# Architecture Decisions
+
+Status values: **Proposed** (needs owner approval), **Accepted** (owner confirmed), **Provisional** (accepted pending a verification task). At the end of the planning phase everything is Proposed unless the owner's brief stated it (marked [C]).
+
+## 1. Stack evaluation (baseline from the brief)
+
+| Layer | Proposed | Assessment | Recommendation |
+|---|---|---|---|
+| Android | Kotlin + Compose [C] | Standard, required for Samsung SDK and Health Connect | Keep |
+| Local DB | Room [C] | Standard | Keep |
+| Samsung | Data SDK [C] | Current SDK; production access unverified | Keep, gate with T-021 spike |
+| Health Connect | Jetpack client [C] | Mature; 30-day default window | Keep |
+| BLE | Android BLE APIs [C] | Direct GATT sufficient; no third-party BLE lib required initially (Nordic/Kable optional) | Keep; evaluate a library at T-024 if raw GATT proves flaky |
+| Web | Next.js + TS [C] | Fine | Keep |
+| Backend | Next.js route handlers | Simplest; Vercel limits acceptable for single-user | Keep (ADR-001) |
+| DB | Neon Postgres | Free tier suits volume; cold starts | Keep; plain Postgres portability |
+| ORM | Drizzle | Good TS types, SQL-like; migrations via Drizzle Kit | Keep |
+| Auth | Better Auth | Fits Next.js + Drizzle; bearer-token for mobile unverified; v1.8 beta exists | Keep, pin stable, isolate behind `auth` module; fallback custom token module |
+| Validation | Zod | Standard | Keep; verify OpenAPI generator compatibility |
+| API | REST + OpenAPI | Fine | Keep |
+| Hosting | Vercel | Hobby is non-commercial only; cron limited | Keep for personal use; revisit if commercial |
+| Storage | S3-compatible | Not needed until P2 (lab files) except backups | Defer; pick provider at P2/T-027 |
+| Background | low-cost worker | Not needed in MVP | Remove from MVP (ADR-011) |
+
+Changes vs brief: none to the core stack; additions are shadcn/ui, TanStack Query, Playwright, Hilt (all provisional). **Dropped from MVP**: background worker, object storage for lab files.
+
+## 2. ADRs
+
+### ADR-001 Modular monolith in Next.js route handlers — Proposed
+- **Context**: single user, free tiers, AI-assisted solo development.
+- **Alternatives**: separate Node/Fastify service; Kotlin/Ktor backend; serverless functions per endpoint.
+- **Decision**: One Next.js app serves UI and `/api/v1`; code organized as modules with service interfaces.
+- **Trade-offs**: Vercel function duration/cold starts; coupling of web and API deployment.
+- **Consequences**: Easy extraction to a separate service later because handlers are thin; long-running jobs need a different home if ever required.
+
+### ADR-002 PostgreSQL authoritative; Room is cache + outbox — Accepted [C]
+- **Alternatives**: Room authoritative with backup sync; CRDT/peer sync.
+- **Consequences**: Server decides versions/conflicts; Android can rebuild from server; local-only data is vulnerable until synced (mitigated by frequent sync).
+
+### ADR-003 Workspace-scoped ownership — Accepted [C]
+Every user-owned table has `workspace_id`; membership table exists; no multi-user UI. Optional RLS (OD-12).
+
+### ADR-004 Contract-first REST with Zod → OpenAPI — Proposed
+- **Alternatives**: tRPC (not usable by Android), GraphQL, hand-written OpenAPI.
+- **Consequences**: Zod library/generator compatibility must be verified (T-002); shared fixtures enforce Android/web agreement.
+
+### ADR-005 Typed domain tables + narrow observations table; no raw payload store — Accepted [C partially]
+- **Alternatives**: single generic EAV/JSON table; one table per metric.
+- **Consequences**: BP/glucose/body/sleep/exercise/nutrition/lab have rich constraints; simple series share `observations` with a metric catalogue. Provenance as repeated columns, not payload blobs.
+
+### ADR-006 Client UUIDv7 + idempotent push/pull sync with server change log — Proposed
+- **Alternatives**: last-write-wins by timestamp; CRDTs; polling full tables.
+- **Decision**: Outbox ops with `client_op_id`; server `sync_changes.seq` with per-workspace advisory lock when appending so commit order = seq order; tombstones; 410 full resync after compaction.
+- **Trade-offs**: Advisory lock serializes writes per workspace (fine for one user); more server code than LWW.
+- **Consequences**: Dedicated sync test matrix required (TESTING §7).
+
+### ADR-007 Immutable history via supersession, revisions and snapshots — Accepted [C intent]
+Edits create new versions with prior values in `revisions`; deletes are tombstones; nutrition and body composition store snapshots; recalculation never rewrites old rows.
+
+### ADR-008 Better Auth, owner-only, registration disabled — Proposed
+- **Alternatives**: Auth.js (now part of Better Auth per its site), Clerk/Auth0 (external dependency, cost), custom.
+- **Consequences**: Mobile token flow verified at T-004 (OD-05); no email service in MVP means manual password recovery.
+
+### ADR-009 Scale algorithm runs on device; results versioned — Proposed
+Reason: device owns raw frames and profile snapshot; offline-first. Backend stores results and inputs; it does not recompute in MVP.
+
+### ADR-010 Food data policy — Proposed
+USDA first (CC0); OFF on-demand only with attribution (P2); no bulk import of share-alike or unlicensed Indian datasets; owner-authored catalogue.
+- **ADR-010-A Samsung SDK access (Provisional)**: outcome of T-021 spike; until then Samsung support is "unverified"; Health Connect is the guaranteed baseline.
+- **ADR-010-B Cross-source dedupe policy (Provisional)**: priority table + ignore Health Connect Samsung-origin records when Samsung SDK is active; revisit after T-022/T-023 observations.
+
+### ADR-011 No background workers or queues in MVP — Proposed
+Client-initiated sync; manual maintenance scripts; GitHub Actions for scheduled backups. Revisit if imports or jobs exceed request limits.
+
+### ADR-012 Monorepo — Proposed
+Contracts, docs, web and Android versioned together. Android Gradle build is independent of pnpm workspaces.
+
+### ADR-013 UI stack: shadcn/ui + Tailwind + TanStack Query/Table + RHF — Provisional
+Low runtime weight, accessible primitives; chart library chosen at T-012.
+
+### ADR-014 Heart-rate storage granularity — Proposed (see OD-11)
+5-minute min/avg/max buckets by default to bound storage on free tier.
+
+### ADR-015 Source priority and unavailable metrics — Proposed
+Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displayed unless a verified access path or manual entry exists.
+
+## 3. Open decisions requiring owner approval
+
+| ID | Question | Options | Recommended default |
+|---|---|---|---|
+| OD-01 | Hosting: accept Vercel Hobby (non-commercial) and which DNS/registrar manages `goutamprusty.com`? | Hobby; Pro $20/mo; other host | Hobby while personal; confirm registrar/DNS access |
+| OD-02 | Exact devices: phone model, Android version, Samsung Health version, Galaxy Watch/Ring model | — | Provide before T-021 |
+| OD-03 | Android minSdk and distribution (sideload APK vs Play Store) | minSdk 28 or higher; sideload or internal/Play | Sideload personal build; minSdk 28 (or 30+ if owner device allows, to simplify Health Connect/BLE) |
+| OD-04 | Doctor 360: when will protocol, algorithm and golden vectors be delivered; is the algorithm shareable with an AI coding tool? | — | Before T-024; share via private docs with synthetic example frames |
+| OD-05 | Android auth mechanism and 2FA timing | Better Auth bearer plugin; custom access/refresh tokens; pull TOTP/passkey into MVP | Verify bearer plugin at T-004; add TOTP before real data goes public (move FR-AUTH-6 into MVP) |
+| OD-06 | Object storage provider for backups (and later lab files) | Cloudflare R2; Backblaze B2; AWS S3 | R2 or B2 free tier (verify terms) |
+| OD-07 | Open Food Facts use and ODbL stance | skip; on-demand only; bulk import | P2, on-demand only, keep DB private |
+| OD-08 | Android Room encryption | rely on device encryption; SQLCipher | Device encryption + no cloud backup; revisit |
+| OD-09 | Backup cadence and tooling | daily Actions; weekly; owner machine | Daily GitHub Actions, age-encrypted, 14 daily + 12 monthly |
+| OD-10 | Rate-limit storage | Better Auth built-in + Postgres counters; Upstash Redis; in-memory | Built-in for auth + Postgres counters for others |
+| OD-11 | Heart-rate granularity and retention | per-sample; 5-min buckets; 1-min for recent days | 5-min buckets |
+| OD-12 | Postgres RLS | app-level only; add RLS | App-level in MVP; add RLS before any multi-user |
+| OD-13 | Retention of idempotency keys and `sync_changes` | 30 d / 90 d / indefinite | idempotency 30 d; change log compaction after 180 d with 410 full-resync |
+| OD-14 | Error tracking | none (Vercel logs); scrubbed Sentry-like tool | none in MVP |
+| OD-15 | Lab report date of birth/name matching, e.g. verify report belongs to owner | none; fuzzy name check on-device only | none (privacy); user confirms |
+| OD-16 | Glucose reference thresholds/targets display | none; user-set targets only | user-set targets only |
+
+OD-15 and OD-16 are minor; defaults apply if unanswered.
