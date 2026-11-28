@@ -1,0 +1,15 @@
+{
+  "systolic_mmhg": 120,
+  "diastolic_mmhg": 80,
+  "pulse_bpm": 72,
+  "measured_at": "2026-11-28T02:35:00Z",
+  "tz_offset_minutes": 330,
+  "tz_id": "Asia/Kolkata",
+  "local_date": "2026-11-28",
+  "arm": "left",
+  "body_position": "sitting",
+  "device_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099",
+  "session_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0100",
+  "session_index": 1,
+  "notes": "Resting 5 minutes prior to measurement"
+}

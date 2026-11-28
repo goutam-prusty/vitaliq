@@ -1,0 +1,10 @@
+# Redocly configuration for Vitaliq
+# Validates OpenAPI 3.1 specification compliance without premature constraints
+extends:
+  - recommended
+
+rules:
+  security-defined: off
+  no-server-example.com: off
+  info-license: off
+  no-unused-components: off

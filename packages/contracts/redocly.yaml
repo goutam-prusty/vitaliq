@@ -1,0 +1,9 @@
+# Redocly configuration for Vitaliq contracts
+extends:
+  - recommended
+
+rules:
+  security-defined: off
+  no-server-example.com: off
+  info-license: off
+  no-unused-components: off

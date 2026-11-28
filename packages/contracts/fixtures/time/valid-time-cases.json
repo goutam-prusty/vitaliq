@@ -1,0 +1,38 @@
+[
+  {
+    "description": "Standard UTC with zero offset",
+    "measured_at": "2026-11-28T12:00:00Z",
+    "tz_offset_minutes": 0,
+    "local_date": "2026-11-28"
+  },
+  {
+    "description": "Positive offset rollover past midnight",
+    "measured_at": "2026-11-28T22:30:00Z",
+    "tz_offset_minutes": 330,
+    "local_date": "2026-11-29"
+  },
+  {
+    "description": "Negative offset rollover before midnight",
+    "measured_at": "2026-11-28T02:00:00Z",
+    "tz_offset_minutes": -300,
+    "local_date": "2026-11-27"
+  },
+  {
+    "description": "Leap day in 2024",
+    "measured_at": "2024-02-28T23:30:00Z",
+    "tz_offset_minutes": 60,
+    "local_date": "2024-02-29"
+  },
+  {
+    "description": "Year rollover from Dec 31 to Jan 1",
+    "measured_at": "2026-12-31T23:30:00Z",
+    "tz_offset_minutes": 60,
+    "local_date": "2027-01-01"
+  },
+  {
+    "description": "Timestamp with fractional seconds",
+    "measured_at": "2026-11-28T15:45:30.123Z",
+    "tz_offset_minutes": -480,
+    "local_date": "2026-11-28"
+  }
+]

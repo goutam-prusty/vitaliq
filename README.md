@@ -154,6 +154,14 @@ Details: [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md).
   ```bash
   pnpm format
   ```
+- **Generate OpenAPI 3.1 specification:**
+  ```bash
+  pnpm openapi:generate
+  ```
+- **Validate OpenAPI 3.1 specification (Redocly):**
+  ```bash
+  pnpm openapi:validate
+  ```
 - **Production build:**
   ```bash
   pnpm build

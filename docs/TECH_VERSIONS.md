@@ -64,6 +64,7 @@
 | **ESLint** | `9.22.0` | Pluggable linting engine. |
 | **eslint-config-next** | `16.4.6` | Next.js flat configuration integrating Core Web Vitals and TypeScript rules. |
 | **Vitest** | `5.1.2` | Fast, lightweight TypeScript unit test runner. |
+| **Redocly CLI** | `2.84.0` | OpenAPI 3.1 specification validator and linter (`@redocly/cli`). |
 
 ---
 

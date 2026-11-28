@@ -1,0 +1,12 @@
+{
+  "type": "https://health.goutamprusty.com/problems/conflict",
+  "title": "Version conflict",
+  "status": 409,
+  "detail": "Resource was modified concurrently. Submitted base_version is stale.",
+  "instance": "/api/v1/blood-pressure-readings/0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001",
+  "request_id": "01JXYZ1234567890ABCDEF",
+  "current": {
+    "version": 2,
+    "updated_at": "2026-11-28T03:00:00Z"
+  }
+}

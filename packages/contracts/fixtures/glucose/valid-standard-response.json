@@ -1,0 +1,27 @@
+{
+  "id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0002",
+  "version": 1,
+  "original_value": 5.6,
+  "original_unit": "mmol_l",
+  "value_mg_dl": 100.89,
+  "conversion_factor": 18.0156,
+  "source": {
+    "type": "manual_entry",
+    "display_name": "Manual Entry"
+  },
+  "device": {
+    "manufacturer": "Contour",
+    "model": "Next One"
+  },
+  "status": "active",
+  "measured_at": "2026-11-28T08:00:00Z",
+  "tz_offset_minutes": 330,
+  "tz_id": "Asia/Kolkata",
+  "local_date": "2026-11-28",
+  "context": "after_meal",
+  "minutes_after_meal": 120,
+  "notes": null,
+  "warnings": [],
+  "created_at": "2026-11-28T08:00:10Z",
+  "updated_at": "2026-11-28T08:00:10Z"
+}

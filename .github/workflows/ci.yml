@@ -64,6 +64,23 @@ jobs:
       - name: Run unit test suite
         run: pnpm test
 
+      - name: Generate OpenAPI specification
+        run: pnpm openapi:generate
+
+      - name: Verify OpenAPI document freshness (AC 2)
+        run: |
+          STATUS=$(git status --porcelain packages/contracts/openapi.json)
+          if [ -n "$STATUS" ]; then
+            echo "::error::packages/contracts/openapi.json is stale, modified, or untracked."
+            echo "Run 'pnpm openapi:generate' locally and commit the resulting openapi.json."
+            git status --porcelain packages/contracts/openapi.json
+            git diff packages/contracts/openapi.json
+            exit 1
+          fi
+
+      - name: Validate OpenAPI 3.1 specification (AC 1)
+        run: pnpm openapi:validate
+
       - name: Run production build
         run: pnpm build
 

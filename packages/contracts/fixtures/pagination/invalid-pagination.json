@@ -1,0 +1,8 @@
+{
+  "query_exceeds_max": {
+    "limit": 201
+  },
+  "query_zero_limit": {
+    "limit": 0
+  }
+}

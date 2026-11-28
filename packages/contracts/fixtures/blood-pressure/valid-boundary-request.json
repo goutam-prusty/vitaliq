@@ -1,0 +1,11 @@
+{
+  "systolic_mmhg": 350,
+  "diastolic_mmhg": 250,
+  "pulse_bpm": 300,
+  "measured_at": "2024-02-28T23:30:00Z",
+  "tz_offset_minutes": 60,
+  "local_date": "2024-02-29",
+  "arm": "right",
+  "body_position": "standing",
+  "session_index": 32767
+}

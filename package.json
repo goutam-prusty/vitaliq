@@ -16,9 +16,12 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive run typecheck",
-    "test": "pnpm --recursive run test"
+    "test": "pnpm --recursive run test",
+    "openapi:generate": "pnpm --filter @vitaliq/contracts openapi:generate",
+    "openapi:validate": "pnpm --filter @vitaliq/contracts openapi:validate"
   },
   "devDependencies": {
+    "@redocly/cli": "2.84.0",
     "prettier": "3.10.1",
     "typescript": "5.9.3"
   }

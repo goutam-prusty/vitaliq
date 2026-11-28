@@ -1,14 +1,18 @@
 # Project Status
 
 **Last updated:** 2026-11-28  
-**Updated by:** Google Antigravity (T-001 Implementation)
+**Updated by:** Google Antigravity (T-002 Implementation)
 
 ## 1. Current phase
 
 **Milestone 1 — Foundation (In Progress).**
 - Task **T-001 (Repository and tooling)** is complete and fully verified locally.
+- Task **T-002 (Contracts package and OpenAPI generation)** is complete and fully verified locally.
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
-- Health endpoint (`GET /api/v1/health`), server-only environment validation, initial short HSTS rollout policy (`max-age=300`, no preload/subdomains), quality tooling (ESLint, Prettier, TypeScript strict mode, Vitest), and GitHub Actions CI workflow are established.
+- Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
+- OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
+- Synthetic JSON fixtures authored and verified against schemas.
+- CI pipeline in GitHub Actions enforces TypeScript typechecking, linting, formatting, Vitest test suites, production Next.js build, Gitleaks secret scanning, OpenAPI freshness via Git status check, and OpenAPI 3.1 validation via Redocly.
 - Note on CI: GitHub Actions configuration is committed and syntax-checked, but remote CI execution remains unverified until pushed to a remote GitHub repository.
 
 ## 2. Reality check (what is NOT done)
@@ -34,16 +38,21 @@
 - Workflow: ChatGPT coordinator → Google Antigravity → ChatGPT; Claude generates handovers.
 - **Owner Approval (2026-11-28):** OD-01 approved (Vercel Hobby plan for personal, non-commercial MVP).
 - **Owner Approval (2026-11-28):** Monorepo layout confirmed (`apps/web`, `apps/android`, `packages/contracts`, `docs`, `scripts`).
+- **Owner Approval (2026-11-28, T-002):** BP `arm` and `body_position` optional in create requests (default `unknown`), required in response.
+- **Owner Approval (2026-11-28, T-002):** `notes` unconstrained nullable text across measurements.
+- **Owner Approval (2026-11-28, T-002):** `device` always present and nullable in measurement responses; represented as open object when non-null pending detailed nested specification.
+- **Owner Approval (2026-11-28, T-002):** `session_index`, `minutes_after_meal`, and `tz_offset_minutes` use full PostgreSQL `smallint` range.
+- **Owner Approval (2026-11-28, T-002):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations.
 
 ## 4. Proposed (awaiting owner approval)
 
-Decisions ADR-001, 004, 006, 008, 009, 010, 011, 014, 015 and provisional ADR-010-A/B, ADR-013 (see ARCHITECTURE_DECISIONS). MVP scope split in PRODUCT_REQUIREMENTS §6. Task plan T-002 – T-028.
+Decisions ADR-001, 004, 006, 008, 009, 010, 011, 014, 015 and provisional ADR-010-A/B, ADR-013 (see ARCHITECTURE_DECISIONS). MVP scope split in PRODUCT_REQUIREMENTS §6. Task plan T-003 – T-028.
 
 ## 5. Pending decisions (owner)
 
 OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-05 Android auth and 2FA timing · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-10 rate-limit storage · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3.
 
-**Blocking the next task (T-002):** None.
+**Blocking the next task (T-003):** Neon project created (owner).
 
 ## 6. Documentation completed
 
@@ -55,7 +64,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 Complete**. T-002 next. |
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 & T-002 Complete**. T-003 next. |
 | M2 Core data APIs (T-006–T-009) | Not started | |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
@@ -73,5 +82,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Owner and development coordinator review T-001 completion report.
-2. Next implementation task: **T-002 Contracts package and OpenAPI generation**.
+1. Owner and development coordinator review T-002 completion report.
+2. Next implementation task: **T-003 Database foundation and core schema**.

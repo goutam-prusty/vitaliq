@@ -1,0 +1,10 @@
+{
+  "original_value": 5.6,
+  "original_unit": "mmol_l",
+  "measured_at": "2026-11-28T08:00:00Z",
+  "tz_offset_minutes": 330,
+  "local_date": "2026-11-28",
+  "context": "after_meal",
+  "minutes_after_meal": 120,
+  "device_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099"
+}

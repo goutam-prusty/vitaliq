@@ -4,6 +4,7 @@ dist/
 build/
 coverage/
 pnpm-lock.yaml
+packages/contracts/openapi.json
 .git/
 docs/
 next-env.d.ts

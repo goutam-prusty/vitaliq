@@ -1,0 +1,15 @@
+{
+  "type": "https://health.goutamprusty.com/problems/validation-error",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "One or more fields are invalid.",
+  "instance": "/api/v1/blood-pressure-readings",
+  "request_id": "01JXYZ1234567890ABCDEF",
+  "errors": [
+    {
+      "path": "systolic_mmhg",
+      "code": "must_exceed_diastolic",
+      "message": "Systolic must be greater than diastolic."
+    }
+  ]
+}

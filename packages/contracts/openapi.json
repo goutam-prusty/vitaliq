@@ -1,0 +1,1111 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vitaliq API",
+    "version": "0.1.0",
+    "description": "Personal Health Intelligence Platform REST API contracts. Generated from Zod schemas in @vitaliq/contracts (T-002)."
+  },
+  "servers": [
+    {
+      "url": "https://health.goutamprusty.com",
+      "description": "Production server"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development server"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "UUIDv7": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+        "description": "RFC 9562 UUIDv7 identifier",
+        "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+      },
+      "SmallInt": {
+        "type": "integer",
+        "minimum": -32768,
+        "maximum": 32767,
+        "description": "PostgreSQL smallint (-32768 to 32767)"
+      },
+      "UtcTimestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO 8601 UTC timestamp ending strictly in Z",
+        "example": "2026-11-28T02:35:00Z"
+      },
+      "TzOffsetMinutes": {
+        "type": "integer",
+        "minimum": -32768,
+        "maximum": 32767,
+        "description": "UTC offset in minutes at measurement time",
+        "example": 330
+      },
+      "TzId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "description": "Optional IANA timezone identifier",
+        "example": "Asia/Kolkata"
+      },
+      "LocalDate": {
+        "type": "string",
+        "format": "date",
+        "description": "Calendar date in YYYY-MM-DD format",
+        "example": "2026-11-28"
+      },
+      "DataSourceType": {
+        "type": "string",
+        "enum": [
+          "samsung_health",
+          "health_connect",
+          "doctor360_scale",
+          "manual_entry",
+          "food_database",
+          "user_food",
+          "lab_import",
+          "system"
+        ],
+        "description": "Origin system identifier",
+        "example": "manual_entry"
+      },
+      "SourceReference": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "samsung_health",
+              "health_connect",
+              "doctor360_scale",
+              "manual_entry",
+              "food_database",
+              "user_food",
+              "lab_import",
+              "system"
+            ],
+            "description": "Origin system identifier",
+            "example": "manual_entry"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "type",
+          "display_name"
+        ],
+        "description": "Data source provenance details"
+      },
+      "RecordStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "source_deleted",
+          "superseded"
+        ],
+        "description": "Lifecycle status of domain record",
+        "example": "active"
+      },
+      "PaginationQuery": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 50,
+            "description": "Maximum number of items to return (1-200, default 50)",
+            "example": 50
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Opaque pagination cursor encoding (sort_key, id)",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          }
+        },
+        "description": "Cursor-based pagination query parameters"
+      },
+      "PageEnvelope": {
+        "type": "object",
+        "properties": {
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor for fetching next page, or null if no further items",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0050"
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "Indicates whether additional items exist beyond this page",
+            "example": true
+          }
+        },
+        "required": [
+          "next_cursor",
+          "has_more"
+        ],
+        "description": "Pagination metadata envelope"
+      },
+      "ProblemDetailsErrorItem": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Target field path of the validation error",
+            "example": "systolic_mmhg"
+          },
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error classification code",
+            "example": "must_exceed_diastolic"
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description of the error",
+            "example": "Systolic must be greater than diastolic."
+          }
+        },
+        "required": [
+          "path",
+          "code",
+          "message"
+        ],
+        "description": "Path-level validation issue detail"
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "URI reference identifying the problem type",
+            "example": "https://health.goutamprusty.com/problems/validation-error"
+          },
+          "title": {
+            "type": "string",
+            "description": "Short summary of the problem type",
+            "example": "Validation failed"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code generated by origin server",
+            "example": 422
+          },
+          "detail": {
+            "type": "string",
+            "description": "Human-readable explanation specific to this occurrence",
+            "example": "One or more fields are invalid."
+          },
+          "instance": {
+            "type": "string",
+            "description": "URI reference identifying this specific occurrence",
+            "example": "/api/v1/blood-pressure-readings"
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Request correlation identifier",
+            "example": "01JXYZ1234567890ABCDEF"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Target field path of the validation error",
+                  "example": "systolic_mmhg"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Machine-readable error classification code",
+                  "example": "must_exceed_diastolic"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Human-readable description of the error",
+                  "example": "Systolic must be greater than diastolic."
+                }
+              },
+              "required": [
+                "path",
+                "code",
+                "message"
+              ],
+              "description": "Path-level validation issue detail"
+            },
+            "description": "Path-level validation errors (present on 422 validation-error)"
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Current server resource representation (present on 409 conflict)"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Non-blocking warning messages associated with response"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "description": "RFC 9457 Problem Details with Vitaliq extensions"
+      },
+      "BloodPressureArm": {
+        "type": "string",
+        "enum": [
+          "left",
+          "right",
+          "unknown"
+        ],
+        "description": "Arm used for measurement",
+        "example": "left"
+      },
+      "BloodPressurePosition": {
+        "type": "string",
+        "enum": [
+          "sitting",
+          "standing",
+          "lying",
+          "unknown"
+        ],
+        "description": "Body position during measurement",
+        "example": "sitting"
+      },
+      "BloodPressureCreateRequest": {
+        "type": "object",
+        "properties": {
+          "systolic_mmhg": {
+            "type": "integer",
+            "minimum": 40,
+            "maximum": 350,
+            "description": "Systolic blood pressure in mmHg (40-350)",
+            "example": 120
+          },
+          "diastolic_mmhg": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 250,
+            "description": "Diastolic blood pressure in mmHg (20-250)",
+            "example": 80
+          },
+          "pulse_bpm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 20,
+            "maximum": 300,
+            "description": "Optional pulse rate in beats per minute (20-300)",
+            "example": 72
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "tz_offset_minutes": {
+            "type": "integer",
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "UTC offset in minutes at measurement time",
+            "example": 330
+          },
+          "tz_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Optional IANA timezone identifier",
+            "example": "Asia/Kolkata"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in YYYY-MM-DD format",
+            "example": "2026-11-28"
+          },
+          "arm": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "unknown"
+            ],
+            "default": "unknown",
+            "description": "Arm used for measurement",
+            "example": "left"
+          },
+          "body_position": {
+            "type": "string",
+            "enum": [
+              "sitting",
+              "standing",
+              "lying",
+              "unknown"
+            ],
+            "default": "unknown",
+            "description": "Body position during measurement",
+            "example": "sitting"
+          },
+          "device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "RFC 9562 UUIDv7 identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "RFC 9562 UUIDv7 identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "session_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "PostgreSQL smallint (-32768 to 32767)"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional notes text",
+            "example": "Measured after resting 5 minutes"
+          }
+        },
+        "required": [
+          "systolic_mmhg",
+          "diastolic_mmhg",
+          "measured_at",
+          "tz_offset_minutes",
+          "local_date"
+        ],
+        "additionalProperties": false,
+        "description": "Create/idempotent update request body for blood pressure reading"
+      },
+      "BloodPressureResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "RFC 9562 UUIDv7 identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Record version for optimistic concurrency control (>= 1)",
+            "example": 1
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "samsung_health",
+                  "health_connect",
+                  "doctor360_scale",
+                  "manual_entry",
+                  "food_database",
+                  "user_food",
+                  "lab_import",
+                  "system"
+                ],
+                "description": "Origin system identifier",
+                "example": "manual_entry"
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "display_name"
+            ],
+            "description": "Data source provenance details"
+          },
+          "device": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Associated physical device information (always present, nullable)"
+          },
+          "is_manual": {
+            "type": "boolean",
+            "description": "True if reading was entered manually",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "source_deleted",
+              "superseded"
+            ],
+            "description": "Lifecycle status of domain record",
+            "example": "active"
+          },
+          "systolic_mmhg": {
+            "type": "integer",
+            "minimum": 40,
+            "maximum": 350,
+            "description": "Systolic blood pressure in mmHg",
+            "example": 120
+          },
+          "diastolic_mmhg": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 250,
+            "description": "Diastolic blood pressure in mmHg",
+            "example": 80
+          },
+          "pulse_bpm": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 20,
+            "maximum": 300,
+            "description": "Pulse rate in bpm, or null if unrecorded",
+            "example": 72
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "tz_offset_minutes": {
+            "type": "integer",
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "UTC offset in minutes at measurement time",
+            "example": 330
+          },
+          "tz_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IANA timezone identifier, or null if unknown",
+            "example": "Asia/Kolkata"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in YYYY-MM-DD format",
+            "example": "2026-11-28"
+          },
+          "arm": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "unknown"
+            ],
+            "description": "Arm used for measurement",
+            "example": "left"
+          },
+          "body_position": {
+            "type": "string",
+            "enum": [
+              "sitting",
+              "standing",
+              "lying",
+              "unknown"
+            ],
+            "description": "Body position during measurement",
+            "example": "sitting"
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "Session UUID if part of repeat readings",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "session_index": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "Measurement index within session"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User notes or null"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Non-blocking soft warnings",
+            "example": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Soft deletion timestamp for sync tombstones",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "source",
+          "device",
+          "is_manual",
+          "status",
+          "systolic_mmhg",
+          "diastolic_mmhg",
+          "pulse_bpm",
+          "measured_at",
+          "tz_offset_minutes",
+          "tz_id",
+          "local_date",
+          "arm",
+          "body_position",
+          "session_id",
+          "session_index",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "description": "Stored blood pressure reading resource"
+      },
+      "GlucoseUnit": {
+        "type": "string",
+        "enum": [
+          "mg_dl",
+          "mmol_l"
+        ],
+        "description": "Unit of blood glucose measurement",
+        "example": "mg_dl"
+      },
+      "GlucoseContext": {
+        "type": "string",
+        "enum": [
+          "fasting",
+          "before_meal",
+          "after_meal",
+          "random",
+          "bedtime",
+          "other"
+        ],
+        "description": "Physiological context of glucose measurement",
+        "example": "fasting"
+      },
+      "GlucoseCreateRequest": {
+        "type": "object",
+        "properties": {
+          "original_value": {
+            "type": "number",
+            "description": "Original entered value at entered precision (numeric(6,2))",
+            "example": 95
+          },
+          "original_unit": {
+            "type": "string",
+            "enum": [
+              "mg_dl",
+              "mmol_l"
+            ],
+            "description": "Unit of blood glucose measurement",
+            "example": "mg_dl"
+          },
+          "value_mg_dl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Optional client-supplied canonical value in mg/dL (validated against server conversion within 0.05 mg/dL)",
+            "example": 95
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "tz_offset_minutes": {
+            "type": "integer",
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "UTC offset in minutes at measurement time",
+            "example": 330
+          },
+          "tz_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Optional IANA timezone identifier",
+            "example": "Asia/Kolkata"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in YYYY-MM-DD format",
+            "example": "2026-11-28"
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "fasting",
+              "before_meal",
+              "after_meal",
+              "random",
+              "bedtime",
+              "other"
+            ],
+            "description": "Physiological context of glucose measurement",
+            "example": "fasting"
+          },
+          "minutes_after_meal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "Minutes elapsed after meal (only permitted when context is after_meal)",
+            "example": 120
+          },
+          "device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "RFC 9562 UUIDv7 identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional notes text",
+            "example": "Fasting 10 hours"
+          }
+        },
+        "required": [
+          "original_value",
+          "original_unit",
+          "measured_at",
+          "tz_offset_minutes",
+          "local_date",
+          "context"
+        ],
+        "additionalProperties": false,
+        "description": "Create/idempotent update request body for glucose reading"
+      },
+      "GlucoseResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+            "description": "RFC 9562 UUIDv7 identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Record version for optimistic concurrency control (>= 1)",
+            "example": 1
+          },
+          "original_value": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Original entered measurement value",
+            "example": 95
+          },
+          "original_unit": {
+            "type": "string",
+            "enum": [
+              "mg_dl",
+              "mmol_l"
+            ],
+            "description": "Unit of blood glucose measurement",
+            "example": "mg_dl"
+          },
+          "value_mg_dl": {
+            "type": "number",
+            "minimum": 10,
+            "maximum": 1500,
+            "description": "Server-computed canonical value in mg/dL (10-1500)",
+            "example": 95
+          },
+          "conversion_factor": {
+            "type": "number",
+            "description": "Conversion factor stored (18.0156 when converted from mmol/L, 1.00000 otherwise)",
+            "example": 1
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "samsung_health",
+                  "health_connect",
+                  "doctor360_scale",
+                  "manual_entry",
+                  "food_database",
+                  "user_food",
+                  "lab_import",
+                  "system"
+                ],
+                "description": "Origin system identifier",
+                "example": "manual_entry"
+              },
+              "display_name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "display_name"
+            ],
+            "description": "Data source provenance details"
+          },
+          "device": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Associated physical device information (always present, nullable)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "source_deleted",
+              "superseded"
+            ],
+            "description": "Lifecycle status of domain record",
+            "example": "active"
+          },
+          "measured_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "tz_offset_minutes": {
+            "type": "integer",
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "UTC offset in minutes at measurement time",
+            "example": 330
+          },
+          "tz_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IANA timezone identifier, or null if unknown",
+            "example": "Asia/Kolkata"
+          },
+          "local_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in YYYY-MM-DD format",
+            "example": "2026-11-28"
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "fasting",
+              "before_meal",
+              "after_meal",
+              "random",
+              "bedtime",
+              "other"
+            ],
+            "description": "Physiological context of glucose measurement",
+            "example": "fasting"
+          },
+          "minutes_after_meal": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": -32768,
+            "maximum": 32767,
+            "description": "Minutes after meal, or null",
+            "example": 120
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User notes or null"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "description": "Non-blocking soft warnings",
+            "example": []
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Soft deletion timestamp for sync tombstones",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "original_value",
+          "original_unit",
+          "value_mg_dl",
+          "conversion_factor",
+          "source",
+          "device",
+          "status",
+          "measured_at",
+          "tz_offset_minutes",
+          "tz_id",
+          "local_date",
+          "context",
+          "minutes_after_meal",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "description": "Stored glucose reading resource"
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/v1/blood-pressure-readings/{id}": {
+      "put": {
+        "operationId": "putBloodPressureReading",
+        "summary": "Create or update a blood pressure reading by client ID",
+        "description": "Idempotently creates or updates a blood pressure reading with client-supplied UUIDv7 ID. Systolic must exceed diastolic, and local_date must equal (measured_at + tz_offset_minutes)::date. Device is always present and nullable in responses.",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/UUIDv7"
+            },
+            "required": true,
+            "description": "Client-generated UUIDv7 identifier for the blood pressure reading",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "Blood pressure reading payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BloodPressureCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Blood pressure reading updated or idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BloodPressureResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Blood pressure reading created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BloodPressureResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Optimistic concurrency version conflict (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed or local_date consistency mismatch (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/glucose-readings/{id}": {
+      "put": {
+        "operationId": "putGlucoseReading",
+        "summary": "Create or update a glucose reading by client ID",
+        "description": "Idempotently creates or updates a glucose reading with client-supplied UUIDv7 ID. Computes canonical value_mg_dl (10-1500) and conversion_factor. local_date must equal (measured_at + tz_offset_minutes)::date. Device is always present and nullable in responses.",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/UUIDv7"
+            },
+            "required": true,
+            "description": "Client-generated UUIDv7 identifier for the glucose reading",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "Glucose reading payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlucoseCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Glucose reading updated or idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlucoseResponse"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Glucose reading created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlucoseResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Optimistic concurrency version conflict (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed or context/minutes_after_meal rule violation (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

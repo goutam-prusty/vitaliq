@@ -1,0 +1,44 @@
+[
+  {
+    "description": "Missing Z suffix",
+    "measured_at": "2026-11-28T12:00:00",
+    "tz_offset_minutes": 0,
+    "local_date": "2026-11-28"
+  },
+  {
+    "description": "Offset in timestamp instead of Z",
+    "measured_at": "2026-11-28T12:00:00+05:30",
+    "tz_offset_minutes": 330,
+    "local_date": "2026-11-28"
+  },
+  {
+    "description": "Invalid calendar date (Feb 30)",
+    "measured_at": "2026-02-30T12:00:00Z",
+    "tz_offset_minutes": 0,
+    "local_date": "2026-02-30"
+  },
+  {
+    "description": "Non-leap year Feb 29",
+    "measured_at": "2025-02-29T12:00:00Z",
+    "tz_offset_minutes": 0,
+    "local_date": "2025-02-29"
+  },
+  {
+    "description": "Invalid hour (25:00:00)",
+    "measured_at": "2026-11-28T25:00:00Z",
+    "tz_offset_minutes": 0,
+    "local_date": "2026-11-28"
+  },
+  {
+    "description": "Invalid local_date calendar date (Apr 31)",
+    "measured_at": "2026-04-30T23:30:00Z",
+    "tz_offset_minutes": 60,
+    "local_date": "2026-04-31"
+  },
+  {
+    "description": "Local date mismatch by 1 day",
+    "measured_at": "2026-11-28T22:30:00Z",
+    "tz_offset_minutes": 330,
+    "local_date": "2026-11-28"
+  }
+]

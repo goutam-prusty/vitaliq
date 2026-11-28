@@ -1,0 +1,8 @@
+{
+  "systolic_mmhg": 120,
+  "diastolic_mmhg": 80,
+  "measured_at": "2026-11-28T02:35:00Z",
+  "tz_offset_minutes": 330,
+  "local_date": "2026-11-28",
+  "undocumented_field": "should be rejected by strict schema"
+}
