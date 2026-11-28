@@ -40,11 +40,11 @@ describe('Security Headers Baseline', () => {
     expect(hsts).toBeUndefined();
   });
 
-  it('includes Strict-Transport-Security in production without premature preload', () => {
+  it('includes initial short Strict-Transport-Security in production', () => {
     const hsts = prodHeaders.find((h) => h.key === 'Strict-Transport-Security');
     expect(hsts).toBeDefined();
-    expect(hsts?.value).toBe('max-age=31536000; includeSubDomains');
-    // DEPLOYMENT_AND_OPERATIONS.md §6: avoid preload until stable
+    expect(hsts?.value).toBe('max-age=300');
+    expect(hsts?.value).not.toContain('includeSubDomains');
     expect(hsts?.value).not.toContain('preload');
   });
 

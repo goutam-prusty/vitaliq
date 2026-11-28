@@ -6,9 +6,10 @@
 ## 1. Current phase
 
 **Milestone 1 — Foundation (In Progress).**
-- Task **T-001 (Repository and tooling)** is complete and fully verified.
+- Task **T-001 (Repository and tooling)** is complete and fully verified locally.
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
-- Health endpoint (`GET /api/v1/health`), server-only environment validation, security headers, quality tooling (ESLint, Prettier, TypeScript strict mode, Vitest), and GitHub Actions CI workflow are established.
+- Health endpoint (`GET /api/v1/health`), server-only environment validation, initial short HSTS rollout policy (`max-age=300`, no preload/subdomains), quality tooling (ESLint, Prettier, TypeScript strict mode, Vitest), and GitHub Actions CI workflow are established.
+- Note on CI: GitHub Actions configuration is committed and syntax-checked, but remote CI execution remains unverified until pushed to a remote GitHub repository.
 
 ## 2. Reality check (what is NOT done)
 
