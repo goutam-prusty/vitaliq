@@ -1,24 +1,26 @@
 # Project Status
 
 **Last updated:** 2026-11-28  
-**Updated by:** Google Antigravity (T-002 Implementation)
+**Updated by:** Google Antigravity (T-002 Status Correction)
 
 ## 1. Current phase
 
 **Milestone 1 — Foundation (In Progress).**
-- Task **T-001 (Repository and tooling)** is complete and fully verified locally.
-- Task **T-002 (Contracts package and OpenAPI generation)** is complete and fully verified locally.
+- Task **T-001 (Repository and tooling)** is complete and accepted.
+- Task **T-002 (Contracts package and OpenAPI generation)** implementation is complete at commit `cd6a209` (all acceptance criteria met, 88 tests passing across contracts and web, OpenAPI 3.1 validated cleanly via Redocly, 20 synthetic fixtures exercised, and ADR-016 recorded), and is currently **awaiting coordinator/owner acceptance**.
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
 - Synthetic JSON fixtures authored and verified against schemas.
 - CI pipeline in GitHub Actions enforces TypeScript typechecking, linting, formatting, Vitest test suites, production Next.js build, Gitleaks secret scanning, OpenAPI freshness via Git status check, and OpenAPI 3.1 validation via Redocly.
-- Note on CI: GitHub Actions configuration is committed and syntax-checked, but remote CI execution remains unverified until pushed to a remote GitHub repository.
+- Note on CI: GitHub Actions configuration is committed and syntax-checked, verified locally; remote CI execution remains unverified until pushed to a remote GitHub repository.
 
 ## 2. Reality check (what is NOT done)
 
-- No database setup or migrations completed (scheduled for T-003).
-- No authentication system implemented (scheduled for T-004).
+- Task **T-002** awaits formal coordinator/owner acceptance before proceeding.
+- No database setup or migrations completed (scheduled for T-003; requires owner-created Neon project).
+- No authentication system implemented (scheduled for T-004; not started).
+- Tasks T-004 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -38,15 +40,15 @@
 - Workflow: ChatGPT coordinator → Google Antigravity → ChatGPT; Claude generates handovers.
 - **Owner Approval (2026-11-28):** OD-01 approved (Vercel Hobby plan for personal, non-commercial MVP).
 - **Owner Approval (2026-11-28):** Monorepo layout confirmed (`apps/web`, `apps/android`, `packages/contracts`, `docs`, `scripts`).
-- **Owner Approval (2026-11-28, T-002):** BP `arm` and `body_position` optional in create requests (default `unknown`), required in response.
-- **Owner Approval (2026-11-28, T-002):** `notes` unconstrained nullable text across measurements.
-- **Owner Approval (2026-11-28, T-002):** `device` always present and nullable in measurement responses; represented as open object when non-null pending detailed nested specification.
-- **Owner Approval (2026-11-28, T-002):** `session_index`, `minutes_after_meal`, and `tz_offset_minutes` use full PostgreSQL `smallint` range.
-- **Owner Approval (2026-11-28, T-002):** Glucose `minutes_after_meal` optional, permitted only when `context === 'after_meal'`.
-- **Owner Approval (2026-11-28, T-002):** Glucose request semantics require `original_value` and `original_unit`; canonical `value_mg_dl` optional on create (no `value_mmol_l`); server conversion logic deferred to T-006.
-- **Owner Approval (2026-11-28, T-002):** Time model validated as `local_date` against `measured_at + tz_offset_minutes` with `tz_id` independent; no `measured_at_local`.
-- **Owner Approval (2026-11-28, T-002):** Pagination default limit 50, maximum limit 200 (`?limit=50&cursor=...`).
-- **Owner Approval (2026-11-28, T-002):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations (`/api/v1/blood-pressure-readings/{id}`, `/api/v1/glucose-readings/{id}`). Detailed contract ADR recorded in ADR-016.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** BP `arm` and `body_position` optional in create requests (default `unknown`), required in response.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** `notes` unconstrained nullable text across measurements.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** `device` always present and nullable in measurement responses; represented as open object when non-null pending detailed nested specification.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** `session_index`, `minutes_after_meal`, and `tz_offset_minutes` use full PostgreSQL `smallint` range (-32768 to 32767).
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** Glucose `minutes_after_meal` optional, permitted only when `context === 'after_meal'`.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** Glucose request semantics require `original_value` and `original_unit`; canonical `value_mg_dl` optional on create (no `value_mmol_l`); server conversion logic deferred to T-006.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** Time model validated as `local_date` against `measured_at + tz_offset_minutes` with `tz_id` independent; no `measured_at_local`.
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** Pagination default limit 50, maximum limit 200 (`?limit=50&cursor=...`).
+- **Owner Approval (2026-11-28, T-002 / ADR-016):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations (`/api/v1/blood-pressure-readings/{id}`, `/api/v1/glucose-readings/{id}`). Detailed contract ADR recorded in ADR-016.
 
 ## 4. Proposed (awaiting owner approval)
 
@@ -56,7 +58,7 @@ Decisions ADR-001, 004, 006, 008, 009, 010, 011, 014, 015 and provisional ADR-01
 
 OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-05 Android auth and 2FA timing · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-10 rate-limit storage · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3.
 
-**Blocking the next task (T-003):** Neon project created (owner).
+**Blocking the next task (T-003):** T-002 acceptance (owner/coordinator) and Neon project created (owner).
 
 ## 6. Documentation completed
 
@@ -68,7 +70,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 & T-002 Complete**. T-003 next. |
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 complete at commit `cd6a209` (pending coordinator/owner acceptance)**. T-003 next upon acceptance and Neon project setup. |
 | M2 Core data APIs (T-006–T-009) | Not started | |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
@@ -86,5 +88,6 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Owner and development coordinator review T-002 completion report.
-2. Next implementation task: **T-003 Database foundation and core schema**.
+1. Obtain coordinator and owner review and formal acceptance of Task T-002 (commit `cd6a209`).
+2. Owner creates Neon project and supplies connection parameters for the development database.
+3. Upon T-002 acceptance and Neon database readiness: proceed to **T-003 Database foundation and core schema**.
