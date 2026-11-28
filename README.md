@@ -162,15 +162,50 @@ Details: [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md).
   ```bash
   pnpm openapi:validate
   ```
+- **Generate Drizzle SQL migration:**
+  ```bash
+  pnpm db:generate
+  ```
+- **Apply Drizzle SQL migrations (uses DATABASE_URL_UNPOOLED):**
+  ```bash
+  pnpm db:migrate
+  ```
+- **Seed reference metric catalogue and default data sources:**
+  ```bash
+  pnpm db:seed
+  ```
 - **Production build:**
   ```bash
   pnpm build
   ```
 
-### Future Commands (Will exist after T-003 / T-004)
+### Database Setup (T-003)
 
-The following commands are documented for future milestones and do **not** exist in T-001:
+Vitaliq uses PostgreSQL (Neon in production/preview, with local PostgreSQL container support for development and CI).
 
-- `pnpm db:migrate` — Apply Drizzle migrations (T-003).
-- `pnpm db:seed` — Seed default data sources and catalogue (T-003).
+1. **Local PostgreSQL Test Container:**
+
+   ```bash
+   docker run -d --name vitaliq-postgres-test --restart unless-stopped -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=vitaliq_test -p 5433:5432 postgres:17-alpine
+   ```
+
+2. **Environment Configuration (`apps/web/.env.local`):**
+
+   ```env
+   # Pooled connection for Next.js server runtime:
+   DATABASE_URL=postgresql://user:password@endpoint-pool.neon.tech/neondb?sslmode=require
+   # Unpooled connection for migration runner:
+   DATABASE_URL_UNPOOLED=postgresql://user:password@endpoint-direct.neon.tech/neondb?sslmode=require
+   ```
+
+3. **Running Migrations and Seeds:**
+   ```bash
+   pnpm db:migrate
+   pnpm db:seed
+   ```
+
+### Future Commands (Will exist after T-004)
+
+The following commands are documented for future milestones:
+
 - `pnpm bootstrap:owner` — Bootstrap initial owner workspace (T-004).

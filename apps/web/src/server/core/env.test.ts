@@ -18,6 +18,8 @@ describe('Environment validation module', () => {
     expect(env.PORT).toBe(3000);
     expect(env.APP_BASE_URL).toBe('http://localhost:3000');
     expect(env.LOG_LEVEL).toBe('info');
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.DATABASE_URL_UNPOOLED).toBeUndefined();
   });
 
   it('accepts valid custom configuration', () => {
@@ -26,11 +28,16 @@ describe('Environment validation module', () => {
       PORT: '8080',
       APP_BASE_URL: 'https://health.goutamprusty.com',
       LOG_LEVEL: 'warn',
+      DATABASE_URL: 'postgresql://app:secret@ep-pool.neon.tech/neondb?sslmode=require',
+      DATABASE_URL_UNPOOLED:
+        'postgresql://migrator:secret@ep-direct.neon.tech/neondb?sslmode=require',
     });
     expect(env.NODE_ENV).toBe('production');
     expect(env.PORT).toBe(8080);
     expect(env.APP_BASE_URL).toBe('https://health.goutamprusty.com');
     expect(env.LOG_LEVEL).toBe('warn');
+    expect(env.DATABASE_URL).toBeDefined();
+    expect(env.DATABASE_URL_UNPOOLED).toBeDefined();
   });
 
   it('fails clearly when APP_BASE_URL is not a valid URL', () => {
@@ -57,10 +64,18 @@ describe('Environment validation module', () => {
     ).toThrowError(/Server environment variable validation failed/);
   });
 
-  it('does not require future database or auth credentials in T-001', () => {
+  it('rejects empty string for DATABASE_URL', () => {
+    expect(() =>
+      validateEnv({
+        DATABASE_URL: '',
+      }),
+    ).toThrowError(/DATABASE_URL must not be empty/);
+  });
+
+  it('recognizes database keys but does not require auth credentials in T-003', () => {
     const recognizedKeys = Object.keys(envSchema.shape);
-    expect(recognizedKeys).toEqual(['NODE_ENV', 'PORT', 'APP_BASE_URL', 'LOG_LEVEL']);
-    expect(recognizedKeys).not.toContain('DATABASE_URL');
+    expect(recognizedKeys).toContain('DATABASE_URL');
+    expect(recognizedKeys).toContain('DATABASE_URL_UNPOOLED');
     expect(recognizedKeys).not.toContain('BETTER_AUTH_SECRET');
   });
 });

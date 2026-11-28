@@ -1,24 +1,30 @@
 # Project Status
 
 **Last updated:** 2026-11-28  
-**Updated by:** Google Antigravity (T-002 Status Correction)
+**Updated by:** Google Antigravity (T-003 Database Foundation and Core Schema)
 
 ## 1. Current phase
 
 **Milestone 1 — Foundation (In Progress).**
 - Task **T-001 (Repository and tooling)** is complete and accepted.
-- Task **T-002 (Contracts package and OpenAPI generation)** implementation is complete at commit `cd6a209` (all acceptance criteria met, 88 tests passing across contracts and web, OpenAPI 3.1 validated cleanly via Redocly, 20 synthetic fixtures exercised, and ADR-016 recorded), and is currently **awaiting coordinator/owner acceptance**.
+- Task **T-002 (Contracts package and OpenAPI generation)** is complete and accepted (all contracts, time validation, OpenAPI 3.1 generation, and ADR-016 recorded).
+- Task **T-003 (Database foundation and core schema)** implementation is complete:
+  - Drizzle ORM `0.45.4`, Drizzle Kit `0.31.11`, and Neon PostgreSQL driver `@neondatabase/serverless` `1.2.2` added and configured.
+  - Domain-organized schema implemented for all 21 M2 tables across 11 domains (tenancy, profile, devices, metrics, observations, blood pressure, glucose, body composition, activity, sync, and audit).
+  - All constraints implemented: numeric clinical precision, timestamptz/local_date, text with CHECK constraints for enums, foreign keys with cascade/restrict/set null, sanity checks (BP systolic > diastolic and bounds; glucose minutes_after_meal only on after_meal; sleep end > start), and partial unique deduplication indexes.
+  - Initial SQL migration generated and committed at `apps/web/drizzle/0000_flimsy_siren.sql`.
+  - Migration runner (`pnpm db:migrate`) using unpooled connection, and idempotent seeds (`pnpm db:seed`) for global metric catalogue and per-workspace data sources.
+  - Real-PostgreSQL integration test suite with 10 comprehensive assertions passing against PostgreSQL 17 test container.
+  - 103 automated tests passing across the monorepo (69 contracts + 34 web).
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
 - Synthetic JSON fixtures authored and verified against schemas.
 - CI pipeline in GitHub Actions enforces TypeScript typechecking, linting, formatting, Vitest test suites, production Next.js build, Gitleaks secret scanning, OpenAPI freshness via Git status check, and OpenAPI 3.1 validation via Redocly.
-- Note on CI: GitHub Actions configuration is committed and syntax-checked, verified locally; remote CI execution remains unverified until pushed to a remote GitHub repository.
 
 ## 2. Reality check (what is NOT done)
 
-- Task **T-002** awaits formal coordinator/owner acceptance before proceeding.
-- No database setup or migrations completed (scheduled for T-003; requires owner-created Neon project).
+- Owner configuration of `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `apps/web/.env.local` to apply migrations and seeds to dedicated Neon `dev` branch on `vitaliq-dev`.
 - No authentication system implemented (scheduled for T-004; not started).
 - Tasks T-004 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
@@ -70,7 +76,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 complete at commit `cd6a209` (pending coordinator/owner acceptance)**. T-003 next upon acceptance and Neon project setup. |
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 complete and accepted**; **T-003 complete (103 tests passing, real-PostgreSQL verified)**. Awaiting owner remote migration run on Neon `dev` branch. T-004 next. |
 | M2 Core data APIs (T-006–T-009) | Not started | |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
@@ -88,6 +94,10 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Obtain coordinator and owner review and formal acceptance of Task T-002 (commit `cd6a209`).
-2. Owner creates Neon project and supplies connection parameters for the development database.
-3. Upon T-002 acceptance and Neon database readiness: proceed to **T-003 Database foundation and core schema**.
+1. Owner configures `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `apps/web/.env.local` pointing to the `vitaliq-dev` Neon project's `dev` branch.
+2. Owner applies committed migrations and seeds to Neon dev branch:
+   ```bash
+   pnpm db:migrate
+   pnpm db:seed
+   ```
+3. Proceed to **T-004 Authentication and workspace guard** (Better Auth integration, owner bootstrap, workspace guard helper, and rate limiting).

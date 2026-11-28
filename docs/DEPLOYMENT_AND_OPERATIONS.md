@@ -70,10 +70,17 @@ Release process: trunk-based on `main`; PR → CI green → merge → Vercel cre
 ## 7. Database setup and migrations
 
 - Neon project (Free plan initially); roles: `owner/migrator` (DDL) and `app` (DML only, least privilege). Store both credentials separately.
-- Drizzle Kit generates SQL migrations committed to the repo. **Never run migrations at request time or on app boot.**
-- Procedure: (1) create a Neon branch of production (or restore point) before risky migrations — note that branches of production contain real data; delete them promptly and treat as production-grade secrets; (2) run `pnpm db:migrate` with the unpooled migrator URL from the owner machine or a protected CI job triggered manually; (3) verify; (4) deploy app.
+- Drizzle Kit generates SQL migrations committed to the repo (`apps/web/drizzle/*.sql`). **Never run migrations at request time or on app boot.**
+- Procedure: (1) create a Neon branch of production (or restore point) before risky migrations — note that branches of production contain real data; delete them promptly and treat as production-grade secrets; (2) run `pnpm db:migrate` with the unpooled migrator URL (`DATABASE_URL_UNPOOLED`) from the owner machine or a protected CI job triggered manually; (3) run `pnpm db:seed` to update reference catalogues idempotently; (4) verify; (5) deploy app.
 - Expand → migrate → contract only; Android clients may lag by weeks.
 - Compaction job for `sync_changes` and expired `idempotency_keys`/lab drafts/exports: manual script initially (T-027), optional daily scheduled workflow later.
+
+### 7.1 Development Rollback and Forward-Fix Procedure
+
+- **Preferred approach (Forward-Fix):** In production and shared branches, always forward-fix by generating a new additive migration (`pnpm db:generate`) and applying it via `pnpm db:migrate`.
+- **Development-Only Reset / Rollback:**
+  - For local container: `docker rm -f vitaliq-postgres-test` followed by rerunning the container command drops all local ephemeral state cleanly.
+  - For Neon development branch (`dev`): If an uncommitted or broken migration was applied during local development, Neon branch restore or creating a new ephemeral branch from parent `main` provides an instant reset without touching production. Never execute destructive drop commands or schema pushes against shared branches.
 
 ## 8. Backups and recovery
 

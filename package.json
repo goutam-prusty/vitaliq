@@ -18,7 +18,10 @@
     "typecheck": "pnpm --recursive run typecheck",
     "test": "pnpm --recursive run test",
     "openapi:generate": "pnpm --filter @vitaliq/contracts openapi:generate",
-    "openapi:validate": "pnpm --filter @vitaliq/contracts openapi:validate"
+    "openapi:validate": "pnpm --filter @vitaliq/contracts openapi:validate",
+    "db:generate": "pnpm --filter @vitaliq/web db:generate",
+    "db:migrate": "pnpm --filter @vitaliq/web db:migrate",
+    "db:seed": "pnpm --filter @vitaliq/web db:seed"
   },
   "devDependencies": {
     "@redocly/cli": "2.84.0",

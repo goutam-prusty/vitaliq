@@ -6,6 +6,8 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   APP_BASE_URL: z.string().url().default('http://localhost:3000'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL must not be empty').optional(),
+  DATABASE_URL_UNPOOLED: z.string().min(1, 'DATABASE_URL_UNPOOLED must not be empty').optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

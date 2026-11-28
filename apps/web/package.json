@@ -9,11 +9,17 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --experimental-strip-types src/server/db/migrate.ts",
+    "db:seed": "node --experimental-strip-types src/server/db/seed.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
     "@vitaliq/contracts": "workspace:*",
+    "drizzle-orm": "0.45.4",
     "next": "16.4.6",
+    "pg": "8.13.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
@@ -21,8 +27,11 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "@types/pg": "8.11.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "dotenv": "16.4.7",
+    "drizzle-kit": "0.31.11",
     "eslint": "9.22.0",
     "eslint-config-next": "16.4.6",
     "typescript": "5.9.3",
