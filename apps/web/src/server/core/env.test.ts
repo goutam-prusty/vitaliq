@@ -20,6 +20,8 @@ describe('Environment validation module', () => {
     expect(env.LOG_LEVEL).toBe('info');
     expect(env.DATABASE_URL).toBeUndefined();
     expect(env.DATABASE_URL_UNPOOLED).toBeUndefined();
+    expect(env.BETTER_AUTH_SECRET).toBeDefined();
+    expect(env.ALLOW_SIGNUP).toBe('false');
   });
 
   it('accepts valid custom configuration', () => {
@@ -31,6 +33,7 @@ describe('Environment validation module', () => {
       DATABASE_URL: 'postgresql://app:secret@ep-pool.neon.tech/neondb?sslmode=require',
       DATABASE_URL_UNPOOLED:
         'postgresql://migrator:secret@ep-direct.neon.tech/neondb?sslmode=require',
+      BETTER_AUTH_SECRET: 'production_super_secret_key_at_least_32_characters_long_1234',
     });
     expect(env.NODE_ENV).toBe('production');
     expect(env.PORT).toBe(8080);
@@ -72,10 +75,24 @@ describe('Environment validation module', () => {
     ).toThrowError(/DATABASE_URL must not be empty/);
   });
 
-  it('recognizes database keys but does not require auth credentials in T-003', () => {
-    const recognizedKeys = Object.keys(envSchema.shape);
+  it('recognizes database and auth keys in T-004', () => {
+    const recognizedKeys = Object.keys(
+      (envSchema as any)._def?.schema?.shape || (envSchema as any).shape || {},
+    );
     expect(recognizedKeys).toContain('DATABASE_URL');
     expect(recognizedKeys).toContain('DATABASE_URL_UNPOOLED');
-    expect(recognizedKeys).not.toContain('BETTER_AUTH_SECRET');
+    expect(recognizedKeys).toContain('BETTER_AUTH_SECRET');
+    expect(recognizedKeys).toContain('ALLOW_SIGNUP');
+  });
+
+  it('fails in production if BETTER_AUTH_SECRET is default or missing', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        BETTER_AUTH_SECRET: 'development_vitaliq_better_auth_secret_min_32_chars',
+      }),
+    ).toThrowError(
+      /BETTER_AUTH_SECRET is required and must not use the development placeholder in production/,
+    );
   });
 });

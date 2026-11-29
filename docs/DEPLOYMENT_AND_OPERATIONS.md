@@ -82,6 +82,26 @@ Release process: trunk-based on `main`; PR → CI green → merge → Vercel cre
   - For local container: `docker rm -f vitaliq-postgres-test` followed by rerunning the container command drops all local ephemeral state cleanly.
   - For Neon development branch (`dev`): If an uncommitted or broken migration was applied during local development, Neon branch restore or creating a new ephemeral branch from parent `main` provides an instant reset without touching production. Never execute destructive drop commands or schema pushes against shared branches.
 
+### 7.2 Owner Bootstrap Procedure (`pnpm bootstrap:owner`)
+
+The initial system owner is created using the dedicated bootstrap CLI:
+```bash
+pnpm bootstrap:owner
+```
+
+**Execution behavior:**
+1. **Interactive Prompt:** By default, prompts securely on the console for owner email, password (masked, minimum 12 characters), display name, and initial workspace name. Passwords are never echoed or written to command history.
+2. **Environment Variable Mode:** In scripted dev environments, parameters may be supplied via `OWNER_BOOTSTRAP_EMAIL`, `OWNER_BOOTSTRAP_PASSWORD`, `OWNER_BOOTSTRAP_NAME`, and `OWNER_BOOTSTRAP_WORKSPACE_NAME`.
+3. **Atomicity:** Operates inside a single PostgreSQL database transaction:
+   - Queries `workspace_members` for an existing user with role `owner`. If one exists, transaction aborts immediately with a safe notice.
+   - Creates the owner user record in `users` and email/password credentials in `accounts` via the Better Auth adapter.
+   - Creates the primary owner workspace in `workspaces`.
+   - Links the owner via `workspace_members` with role `owner`.
+   - Seeds the 8 mandatory system data sources (`manual`, `doctor360_scale`, `health_connect`, `samsung_health`, `lab_import`, `synthetic`, `omron_ble`, `accuchek_ble`) for the new workspace.
+   - Creates initial profile in `profiles` and initial profile version in `profile_versions`.
+4. **Idempotency Guarantee:** Re-running `pnpm bootstrap:owner` on an already-bootstrapped database detects the existing owner and safely exits without creating duplicate users, workspaces, or data sources.
+5. **Registration Lockout:** Once bootstrapped, all subsequent public registrations are rejected server-side (`403 Forbidden` / `REGISTRATION_DISABLED`).
+
 ## 8. Backups and recovery
 
 ### 8.1 Layers

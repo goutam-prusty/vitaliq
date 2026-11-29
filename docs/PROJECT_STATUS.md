@@ -1,21 +1,24 @@
 # Project Status
 
-**Last updated:** 2026-11-28  
-**Updated by:** Google Antigravity (T-003 Database Foundation and Core Schema)
+**Last updated:** 2026-11-29  
+**Updated by:** Google Antigravity (T-004 Authentication Foundation and Owner Bootstrap)
 
 ## 1. Current phase
 
 **Milestone 1 — Foundation (In Progress).**
 - Task **T-001 (Repository and tooling)** is complete and accepted.
 - Task **T-002 (Contracts package and OpenAPI generation)** is complete and accepted (all contracts, time validation, OpenAPI 3.1 generation, and ADR-016 recorded).
-- Task **T-003 (Database foundation and core schema)** implementation is complete:
-  - Drizzle ORM `0.45.4`, Drizzle Kit `0.31.11`, and Neon PostgreSQL driver `@neondatabase/serverless` `1.2.2` added and configured.
-  - Domain-organized schema implemented for all 21 M2 tables across 11 domains (tenancy, profile, devices, metrics, observations, blood pressure, glucose, body composition, activity, sync, and audit).
-  - All constraints implemented: numeric clinical precision, timestamptz/local_date, text with CHECK constraints for enums, foreign keys with cascade/restrict/set null, sanity checks (BP systolic > diastolic and bounds; glucose minutes_after_meal only on after_meal; sleep end > start), and partial unique deduplication indexes.
-  - Initial SQL migration generated and committed at `apps/web/drizzle/0000_flimsy_siren.sql`.
-  - Migration runner (`pnpm db:migrate`) using unpooled connection, and idempotent seeds (`pnpm db:seed`) for global metric catalogue and per-workspace data sources.
-  - Real-PostgreSQL integration test suite with 10 comprehensive assertions passing against PostgreSQL 17 test container.
-  - 103 automated tests passing across the monorepo (69 contracts + 34 web).
+- Task **T-003 (Database foundation and core schema)** is complete and accepted (all 21 M2 tables, constraints, seeds, and initial migration `0000_flimsy_siren.sql`).
+- Task **T-004 (Authentication foundation and owner bootstrap)** implementation is complete:
+  - Better Auth `1.7.29` integrated with Next.js App Router (`/api/auth/[...all]`) and Drizzle PostgreSQL adapter with plural tables (`users`, `accounts`, `sessions`, `verifications`).
+  - Auth schema migration `0001_chunky_harpoon.sql` generated, committed, and applied to the Neon `dev` branch (`vitaliq-dev`).
+  - Owner bootstrap CLI (`pnpm bootstrap:owner`) implemented and verified against Neon `dev`: creates owner identity, primary workspace, owner membership, 8 default data sources, and default profile transactionally; safely halts and refuses duplicate creation on re-run.
+  - Workspace guard (`resolveAuthContext`) resolves `session → user → workspace → membership` strictly from authenticated server-side context; enforces cross-workspace resource 404 isolation.
+  - Android bearer authentication (OD-05) implemented: short-lived HMAC-SHA256 signed access tokens (15m), rotating refresh tokens with token family reuse detection (30d), and server-side revocation on session revoke and password change.
+  - PostgreSQL-backed rate limiting (OD-10) implemented: enforces 5 requests/min per IP and 10 requests/hour per account on sign-in, returning HTTP 429, RFC 9457 problem details, and `Retry-After` header.
+  - Security audit events recorded to `audit_log` on `sign_in`, `sign_out`, `password_change`, and `session_revoke` with SHA-256 hashed IP and User-Agent, with sensitive payload redaction.
+  - Session listing and revocation endpoints (`GET /api/v1/me/sessions`, `POST /api/v1/me/sessions/revoke`) and password change endpoint with session revocation (`POST /api/v1/me/password`).
+  - 125 automated tests passing across the monorepo (69 contracts + 56 web), including real-PostgreSQL integration tests covering all 12 acceptance criteria.
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
@@ -24,9 +27,8 @@
 
 ## 2. Reality check (what is NOT done)
 
-- Owner configuration of `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `apps/web/.env.local` to apply migrations and seeds to dedicated Neon `dev` branch on `vitaliq-dev`.
-- No authentication system implemented (scheduled for T-004; not started).
-- Tasks T-004 through T-028 are not started.
+- Task T-004 coordinator review and formal acceptance.
+- Tasks T-005 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -58,13 +60,13 @@
 
 ## 4. Proposed (awaiting owner approval)
 
-Decisions ADR-001, 004, 006, 008, 009, 010, 011, 014, 015 and provisional ADR-010-A/B, ADR-013 (see ARCHITECTURE_DECISIONS). MVP scope split in PRODUCT_REQUIREMENTS §6. Task plan T-003 – T-028.
+Decisions ADR-001, 004, 006, 009, 010, 011, 014, 015 and provisional ADR-010-A/B, ADR-013 (see ARCHITECTURE_DECISIONS). MVP scope split in PRODUCT_REQUIREMENTS §6. Task plan T-005 – T-028.
 
 ## 5. Pending decisions (owner)
 
-OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-05 Android auth and 2FA timing · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-10 rate-limit storage · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3.
+OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3. (OD-05 Android auth and OD-10 rate-limit storage resolved in T-004).
 
-**Blocking the next task (T-003):** T-002 acceptance (owner/coordinator) and Neon project created (owner).
+**Blocking the next task (T-005):** Coordinator review and formal acceptance of T-004.
 
 ## 6. Documentation completed
 
@@ -76,7 +78,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 complete and accepted**; **T-003 complete (103 tests passing, real-PostgreSQL verified)**. Awaiting owner remote migration run on Neon `dev` branch. T-004 next. |
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 complete (125 tests passing, real-PostgreSQL verified, Neon dev branch migrated and bootstrapped)**. Awaiting coordinator review for T-004. T-005 next. |
 | M2 Core data APIs (T-006–T-009) | Not started | |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
@@ -94,10 +96,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Owner configures `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `apps/web/.env.local` pointing to the `vitaliq-dev` Neon project's `dev` branch.
-2. Owner applies committed migrations and seeds to Neon dev branch:
-   ```bash
-   pnpm db:migrate
-   pnpm db:seed
-   ```
-3. Proceed to **T-004 Authentication and workspace guard** (Better Auth integration, owner bootstrap, workspace guard helper, and rate limiting).
+1. Coordinator review and formal acceptance of **T-004 Authentication Foundation and Owner Bootstrap**.
+2. Upon approval, proceed to **T-005 Core API foundation and middleware** (RFC 9457 problem details response helpers, request ID tracing, logging middleware, CORS, and unified API error handling).

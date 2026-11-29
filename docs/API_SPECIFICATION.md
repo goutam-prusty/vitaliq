@@ -18,10 +18,16 @@ Sub-resources only when ownership is strict: `/meal-logs/{id}/items`, `/foods/{i
 
 | Client | Mechanism |
 |---|---|
-| Web | Better Auth cookie session (`HttpOnly`, `Secure`, `SameSite=Lax`), CSRF protection for state-changing cookie-auth requests (Origin check + token per Better Auth defaults — verify). |
-| Android | `Authorization: Bearer <token>` obtained from Better Auth sign-in (bearer/token plugin — **Needs verification**; fallback: app-specific refresh/access token pair implemented in `auth` module, OD-05). Stored in Android Keystore-backed encrypted storage. |
+| Web | Better Auth cookie session (`HttpOnly`, `Secure`, `SameSite=Lax`), CSRF protection for state-changing cookie-auth requests (Origin check + token per Better Auth defaults). |
+| Android | `Authorization: Bearer <token>` obtained from Android auth endpoints (OD-05). Implements 15-minute access tokens signed with HMAC-SHA256 (`BETTER_AUTH_SECRET`), 30-day rotating refresh tokens with token family reuse detection (stored hashed in `android_refresh_tokens`), and server-side revocation on logout/password change. Stored in Android Keystore-backed encrypted storage. (Better Auth `bearer()` plugin is also active for direct session bearer tokens). |
 
-Auth endpoints (`/api/auth/*`) are owned by Better Auth and documented there. Vitaliq-specific: `POST /api/v1/me/sessions/revoke`, `GET /api/v1/me/sessions`.
+Auth endpoints (`/api/auth/*`) are handled by Better Auth (`/api/auth/sign-in/email`, `/api/auth/sign-out`, `/api/auth/get-session`, `/api/auth/ok`). Public sign-up is disabled server-side once the initial owner exists. Vitaliq-specific authentication and session endpoints:
+- `POST /api/v1/auth/android/token`: Exchange owner credentials for short-lived access token + rotating refresh token.
+- `POST /api/v1/auth/android/refresh`: Rotate refresh token and issue a new access token.
+- `POST /api/v1/auth/android/revoke`: Revoke an Android refresh token family.
+- `GET /api/v1/me/sessions`: List active web and mobile sessions for the authenticated user.
+- `POST /api/v1/me/sessions/revoke`: Revoke a specific session or all other sessions.
+- `POST /api/v1/me/password`: Update password and revoke all other active sessions and refresh token families.
 
 ## 4. Authorization
 
@@ -70,9 +76,22 @@ Zod at the edge; unknown fields rejected (`strict`) on writes. Hard bounds (DB) 
 Updates require `base_version`; mismatch → `409` with `current` representation. `PATCH` for partial updates.
 
 ### 5.8 Rate limits (initial)
-Sign-in: 5/min/IP and 10/hour/account. Import validate: 20/hour. General authenticated: 600/min. Mechanism and storage (in-memory vs. Postgres vs. Upstash) are an open decision (OD-10); Better Auth has built-in rate limiting for its endpoints.
+Sign-in: 5/min/IP and 10/hour/account. Import validate: 20/hour. General authenticated: 600/min. Implemented via PostgreSQL-backed atomic counter table `rate_limits` (OD-10) using upsert with atomic window reset (`CASE WHEN expires_at <= now() THEN 1 ELSE count + 1 END`), returning HTTP 429, RFC 9457 problem details, and `Retry-After` header.
 
 ## 6. Endpoint inventory (MVP)
+
+### 6.0 Authentication and session management
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/auth/sign-in/email` | Better Auth web sign-in (email/password, rate-limited: 5/min/IP, 10/hr/account) |
+| POST | `/api/auth/sign-out` | Better Auth web sign-out (revokes session cookie) |
+| GET | `/api/auth/get-session` | Better Auth session introspection |
+| POST | `/api/v1/auth/android/token` | Android sign-in (credentials → 15-min access token + 30-day refresh token, rate-limited) |
+| POST | `/api/v1/auth/android/refresh` | Android token rotation (refresh token → new pair; invalidates prior family on reuse) |
+| POST | `/api/v1/auth/android/revoke` | Android sign-out (revokes active refresh token family) |
+| GET | `/api/v1/me/sessions` | List all active sessions with `is_current`, `device_name`, `created_at`, `expires_at` |
+| POST | `/api/v1/me/sessions/revoke` | Revoke a specific session (`session_id`) or all other sessions (`revoke_others: true`) |
+| POST | `/api/v1/me/password` | Change password, verifies current password, revokes other sessions and Android tokens |
 
 ### 6.1 Profile and devices
 | Method | Path | Notes |

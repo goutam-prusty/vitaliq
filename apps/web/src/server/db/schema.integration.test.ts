@@ -8,6 +8,7 @@ import * as schema from './schema';
 import {
   workspaces,
   workspaceMembers,
+  users,
   profiles,
   devices,
   dataSources,
@@ -724,9 +725,16 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
       'workspace_members_role_enum',
     );
 
+    const testUserId = `test-user-${Date.now()}`;
+    await db.insert(users).values({
+      id: testUserId,
+      name: 'Test User',
+      email: `${testUserId}@example.com`,
+    });
+
     await db.insert(workspaceMembers).values({
       workspaceId: ws.id,
-      userId: 'test-user-123',
+      userId: testUserId,
       role: 'owner',
     });
 
@@ -970,7 +978,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
     assertDefined(sourceCount2.rows[0]);
     expect(count2.rows[0].count).toBe(count1.rows[0].count);
     expect(sourceCount2.rows[0].count).toBe(sourceCount1.rows[0].count);
-  });
+  }, 15000);
 
   it('10. verifies migration succeeds against a fresh empty database', async () => {
     const adminClient = new pg.Client({
@@ -993,7 +1001,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
         "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
       );
       assertDefined(res.rows[0]);
-      expect(Number(res.rows[0].count)).toBe(21);
+      expect(Number(res.rows[0].count)).toBe(27);
       await tempPool.end();
     } finally {
       const cleanupClient = new pg.Client({

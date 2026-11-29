@@ -58,9 +58,15 @@ Every user-owned table has `workspace_id`; membership table exists; no multi-use
 ### ADR-007 Immutable history via supersession, revisions and snapshots — Accepted [C intent]
 Edits create new versions with prior values in `revisions`; deletes are tombstones; nutrition and body composition store snapshots; recalculation never rewrites old rows.
 
-### ADR-008 Better Auth, owner-only, registration disabled — Proposed
+### ADR-008 Better Auth, owner-only, registration disabled — Accepted [T-004 verification]
 - **Alternatives**: Auth.js (now part of Better Auth per its site), Clerk/Auth0 (external dependency, cost), custom.
-- **Consequences**: Mobile token flow verified at T-004 (OD-05); no email service in MVP means manual password recovery.
+- **Decision & Details (T-004)**:
+  - Better Auth (`better-auth@1.7.29`) integrated with Drizzle PostgreSQL adapter using plural table naming (`users`, `accounts`, `sessions`, `verifications`).
+  - Strict owner-only registration enforced: once an owner exists in the database, registration is disabled server-side (`ALLOW_SIGNUP=false` and Better Auth `before` hook rejecting sign-up attempts).
+  - Web authentication uses HttpOnly, SameSite=Lax, Secure session cookies with Origin validation.
+  - Native Android authentication uses OD-05 token architecture (short-lived HMAC-SHA256 access tokens, rotating refresh tokens with reuse detection, and server-side revocation) alongside Better Auth `bearer()` plugin.
+  - Session revocation and password change endpoints revoke other sessions and associated Android refresh token families.
+- **Consequences**: No email service in MVP; password recovery is owner-operated CLI/database procedure.
 
 ### ADR-009 Scale algorithm runs on device; results versioned — Proposed
 Reason: device owns raw frames and profile snapshot; offline-first. Backend stores results and inputs; it does not recompute in MVP.
@@ -107,12 +113,12 @@ Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displa
 | OD-02 | Exact devices: phone model, Android version, Samsung Health version, Galaxy Watch/Ring model | — | Provide before T-021 |
 | OD-03 | Android minSdk and distribution (sideload APK vs Play Store) | minSdk 28 or higher; sideload or internal/Play | Sideload personal build; minSdk 28 (or 30+ if owner device allows, to simplify Health Connect/BLE) |
 | OD-04 | Doctor 360: when will protocol, algorithm and golden vectors be delivered; is the algorithm shareable with an AI coding tool? | — | Before T-024; share via private docs with synthetic example frames |
-| OD-05 | Android auth mechanism and 2FA timing | Better Auth bearer plugin; custom access/refresh tokens; pull TOTP/passkey into MVP | Verify bearer plugin at T-004; add TOTP before real data goes public (move FR-AUTH-6 into MVP) |
+| OD-05 | Android auth mechanism and 2FA timing | Better Auth bearer plugin; custom access/refresh tokens; pull TOTP/passkey into MVP | **Resolved in T-004**: 15-min HMAC-SHA256 access tokens + 30-day rotating refresh tokens with token family reuse detection and server-side revocation. Better Auth bearer plugin active for native session bearer. TOTP/passkey deferred to P2. |
 | OD-06 | Object storage provider for backups (and later lab files) | Cloudflare R2; Backblaze B2; AWS S3 | R2 or B2 free tier (verify terms) |
 | OD-07 | Open Food Facts use and ODbL stance | skip; on-demand only; bulk import | P2, on-demand only, keep DB private |
 | OD-08 | Android Room encryption | rely on device encryption; SQLCipher | Device encryption + no cloud backup; revisit |
 | OD-09 | Backup cadence and tooling | daily Actions; weekly; owner machine | Daily GitHub Actions, age-encrypted, 14 daily + 12 monthly |
-| OD-10 | Rate-limit storage | Better Auth built-in + Postgres counters; Upstash Redis; in-memory | Built-in for auth + Postgres counters for others |
+| OD-10 | Rate-limit storage | Better Auth built-in + Postgres counters; Upstash Redis; in-memory | **Resolved in T-004**: PostgreSQL-backed atomic counters with `rate_limits` table (`CASE WHEN expires_at <= now() THEN 1 ELSE count + 1 END`). Enforces 5 req/min per IP and 10 req/hour per account on sign-in, returning HTTP 429 and `Retry-After`. No external Redis in MVP. |
 | OD-11 | Heart-rate granularity and retention | per-sample; 5-min buckets; 1-min for recent days | 5-min buckets |
 | OD-12 | Postgres RLS | app-level only; add RLS | App-level in MVP; add RLS before any multi-user |
 | OD-13 | Retention of idempotency keys and `sync_changes` | 30 d / 90 d / indefinite | idempotency 30 d; change log compaction after 180 d with 410 full-resync |

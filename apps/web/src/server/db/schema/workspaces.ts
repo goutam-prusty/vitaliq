@@ -1,5 +1,6 @@
 import { pgTable, uuid, text, timestamp, primaryKey, check } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import { users } from './auth';
 
 export const workspaces = pgTable('workspaces', {
   id: uuid('id')
@@ -16,7 +17,9 @@ export const workspaceMembers = pgTable(
     workspaceId: uuid('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
-    userId: text('user_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     role: text('role').notNull().default('owner'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .notNull()

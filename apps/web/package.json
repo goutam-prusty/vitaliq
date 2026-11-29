@@ -12,11 +12,13 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/db/migrate.ts",
-    "db:seed": "tsx src/server/db/seed.ts"
+    "db:seed": "tsx src/server/db/seed.ts",
+    "bootstrap:owner": "tsx --conditions react-server src/server/auth/bootstrap-owner-cli.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "@vitaliq/contracts": "workspace:*",
+    "better-auth": "1.7.29",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
     "pg": "8.13.3",
