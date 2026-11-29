@@ -59,6 +59,53 @@ import {
   deviceCollectionResponseSchema,
 } from '../domain/devices.ts';
 
+import {
+  metricKindSchema,
+  metricAggregationSchema,
+  metricDefinitionResponseSchema,
+  metricCatalogueResponseSchema,
+} from '../domain/metrics.ts';
+
+import {
+  observationRecordingMethodSchema,
+  observationItemSchema,
+  observationBatchRequestSchema,
+  observationBatchResultItemSchema,
+  observationBatchResponseSchema,
+  observationResponseSchema,
+  observationGroupIntervalSchema,
+  observationListQuerySchema,
+  observationAggregateItemSchema,
+  observationAggregateResponseSchema,
+  observationCollectionResponseSchema,
+} from '../domain/observations.ts';
+
+import {
+  bodyCompositionMetricCodeSchema,
+  bodyCompositionValueItemSchema,
+  bodyCompositionMethodSchema,
+  bodyCompositionCreateRequestSchema,
+  bodyCompositionResponseSchema,
+  bodyCompositionListQuerySchema,
+  bodyCompositionCollectionResponseSchema,
+} from '../domain/bodyComposition.ts';
+
+import {
+  sleepStageEnumSchema,
+  sleepStageItemSchema,
+  sleepSessionCreateRequestSchema,
+  sleepSessionResponseSchema,
+  sleepSessionListQuerySchema,
+  sleepSessionCollectionResponseSchema,
+} from '../domain/sleep.ts';
+
+import {
+  exerciseSessionCreateRequestSchema,
+  exerciseSessionResponseSchema,
+  exerciseSessionListQuerySchema,
+  exerciseSessionCollectionResponseSchema,
+} from '../domain/exercise.ts';
+
 /**
  * Creates and configures the OpenAPIRegistry with shared components
  * and the documented PUT /api/v1/.../{id} routes.
@@ -158,6 +205,90 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
   const DeviceCollectionResponse = registry.register(
     'DeviceCollectionResponse',
     deviceCollectionResponseSchema,
+  );
+
+  // Register metrics component schemas
+  registry.register('MetricKind', metricKindSchema);
+  registry.register('MetricAggregation', metricAggregationSchema);
+  registry.register('MetricDefinitionResponse', metricDefinitionResponseSchema);
+  const MetricCatalogueResponse = registry.register(
+    'MetricCatalogueResponse',
+    metricCatalogueResponseSchema,
+  );
+
+  // Register observations component schemas
+  registry.register('ObservationRecordingMethod', observationRecordingMethodSchema);
+  registry.register('ObservationItem', observationItemSchema);
+  const ObservationBatchRequest = registry.register(
+    'ObservationBatchRequest',
+    observationBatchRequestSchema,
+  );
+  registry.register('ObservationBatchResultItem', observationBatchResultItemSchema);
+  const ObservationBatchResponse = registry.register(
+    'ObservationBatchResponse',
+    observationBatchResponseSchema,
+  );
+  const ObservationResponse = registry.register('ObservationResponse', observationResponseSchema);
+  registry.register('ObservationGroupInterval', observationGroupIntervalSchema);
+  registry.register('ObservationListQuery', observationListQuerySchema);
+  registry.register('ObservationAggregateItem', observationAggregateItemSchema);
+  const ObservationAggregateResponse = registry.register(
+    'ObservationAggregateResponse',
+    observationAggregateResponseSchema,
+  );
+  const ObservationCollectionResponse = registry.register(
+    'ObservationCollectionResponse',
+    observationCollectionResponseSchema,
+  );
+
+  // Register body composition component schemas
+  registry.register('BodyCompositionMetricCode', bodyCompositionMetricCodeSchema);
+  registry.register('BodyCompositionValueItem', bodyCompositionValueItemSchema);
+  registry.register('BodyCompositionMethod', bodyCompositionMethodSchema);
+  const BodyCompositionCreateRequest = registry.register(
+    'BodyCompositionCreateRequest',
+    bodyCompositionCreateRequestSchema,
+  );
+  const BodyCompositionResponse = registry.register(
+    'BodyCompositionResponse',
+    bodyCompositionResponseSchema,
+  );
+  registry.register('BodyCompositionListQuery', bodyCompositionListQuerySchema);
+  const BodyCompositionCollectionResponse = registry.register(
+    'BodyCompositionCollectionResponse',
+    bodyCompositionCollectionResponseSchema,
+  );
+
+  // Register sleep component schemas
+  registry.register('SleepStageEnum', sleepStageEnumSchema);
+  registry.register('SleepStageItem', sleepStageItemSchema);
+  const SleepSessionCreateRequest = registry.register(
+    'SleepSessionCreateRequest',
+    sleepSessionCreateRequestSchema,
+  );
+  const SleepSessionResponse = registry.register(
+    'SleepSessionResponse',
+    sleepSessionResponseSchema,
+  );
+  registry.register('SleepSessionListQuery', sleepSessionListQuerySchema);
+  const SleepSessionCollectionResponse = registry.register(
+    'SleepSessionCollectionResponse',
+    sleepSessionCollectionResponseSchema,
+  );
+
+  // Register exercise component schemas
+  const ExerciseSessionCreateRequest = registry.register(
+    'ExerciseSessionCreateRequest',
+    exerciseSessionCreateRequestSchema,
+  );
+  const ExerciseSessionResponse = registry.register(
+    'ExerciseSessionResponse',
+    exerciseSessionResponseSchema,
+  );
+  registry.register('ExerciseSessionListQuery', exerciseSessionListQuerySchema);
+  const ExerciseSessionCollectionResponse = registry.register(
+    'ExerciseSessionCollectionResponse',
+    exerciseSessionCollectionResponseSchema,
   );
 
   // Path parameter schema for PUT /api/v1/blood-pressure-readings/{id}
@@ -1010,6 +1141,703 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
       },
       404: {
         description: 'Glucose reading not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Path parameter schemas for T-008 resources
+  const bodyCompPathParams = z.object({
+    id: UUIDv7.openapi({
+      param: {
+        name: 'id',
+        in: 'path',
+        required: true,
+        description: 'Client-generated UUIDv7 identifier for the body composition measurement',
+      },
+    }),
+  });
+
+  const sleepPathParams = z.object({
+    id: UUIDv7.openapi({
+      param: {
+        name: 'id',
+        in: 'path',
+        required: true,
+        description: 'Client-generated UUIDv7 identifier for the sleep session',
+      },
+    }),
+  });
+
+  const exercisePathParams = z.object({
+    id: UUIDv7.openapi({
+      param: {
+        name: 'id',
+        in: 'path',
+        required: true,
+        description: 'Client-generated UUIDv7 identifier for the exercise session',
+      },
+    }),
+  });
+
+  // Operation 17: GET /api/v1/metrics (API_SPECIFICATION.md §6.4)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/metrics',
+    operationId: 'getMetricCatalogue',
+    summary: 'Retrieve seeded global metric catalogue',
+    description:
+      'Returns the seeded global metric catalogue including metric code, canonical unit, kind, plausible range boundaries, and default aggregation rule.',
+    responses: {
+      200: {
+        description: 'Global metric catalogue',
+        content: {
+          'application/json': {
+            schema: MetricCatalogueResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 18: POST /api/v1/observations/batch (API_SPECIFICATION.md §6.4)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/observations/batch',
+    operationId: 'batchCreateObservations',
+    summary: 'Batch ingest generic metric observations',
+    description:
+      'Ingests up to 500 observation items. Evaluates deterministic deduplication keys (external ID or SHA-256 hash) and skips duplicate records without creating duplicate rows under PostgreSQL unique partial index.',
+    request: {
+      body: {
+        description: 'Batch of observation items (max 500 items)',
+        required: true,
+        content: {
+          'application/json': {
+            schema: ObservationBatchRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Batch ingestion summary with per-item outcomes (applied or duplicate)',
+        content: {
+          'application/json': {
+            schema: ObservationBatchResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed on one or more items (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 19: GET /api/v1/observations (API_SPECIFICATION.md §6.4)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/observations',
+    operationId: 'getObservations',
+    summary: 'Query raw observations or aggregated time-series buckets',
+    description:
+      'When group=none, returns paginated observation records. When group in {hour, day, week, month}, returns aggregated time series applying the metric aggregation rule (sum, avg, latest). Missing intervals are strictly absent, never zero-filled.',
+    request: {
+      query: observationListQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Observation list or aggregated time-series buckets',
+        content: {
+          'application/json': {
+            schema: z.union([ObservationCollectionResponse, ObservationAggregateResponse]),
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed or invalid query parameters (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 20: GET /api/v1/body-composition-measurements (API_SPECIFICATION.md §6.5)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/body-composition-measurements',
+    operationId: 'listBodyCompositionMeasurements',
+    summary: 'List body composition measurements',
+    description:
+      'Returns a keyset-paginated list of body composition measurement events for the authenticated workspace, sorted newest first.',
+    request: {
+      query: bodyCompositionListQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Paginated body composition measurements',
+        content: {
+          'application/json': {
+            schema: BodyCompositionCollectionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Invalid query parameters (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 21: GET /api/v1/body-composition-measurements/{id} (API_SPECIFICATION.md §6.5)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/body-composition-measurements/{id}',
+    operationId: 'getBodyCompositionMeasurement',
+    summary: 'Read a body composition measurement by ID',
+    description: 'Retrieves an active body composition measurement by ID for the caller workspace.',
+    request: {
+      params: bodyCompPathParams,
+    },
+    responses: {
+      200: {
+        description: 'Body composition measurement details',
+        content: {
+          'application/json': {
+            schema: BodyCompositionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Body composition measurement not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 22: PUT /api/v1/body-composition-measurements/{id} (API_SPECIFICATION.md §6.5)
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/body-composition-measurements/{id}',
+    operationId: 'putBodyCompositionMeasurement',
+    summary: 'Create or idempotent replay body composition measurement',
+    description:
+      'Creates a new body composition measurement with client UUIDv7 or returns 200 OK on identical replay. BIA scale weigh-ins strictly require algorithm metadata and input snapshot.',
+    request: {
+      params: bodyCompPathParams,
+      body: {
+        description: 'Body composition measurement payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: BodyCompositionCreateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Idempotent replay with identical payload',
+        content: {
+          'application/json': {
+            schema: BodyCompositionResponse,
+          },
+        },
+      },
+      201: {
+        description: 'Body composition measurement created',
+        content: {
+          'application/json': {
+            schema: BodyCompositionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Not found (cross-workspace ID collision protection)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      409: {
+        description: 'Conflict: ID already exists with differing payload or is deleted (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed or missing BIA requirements (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 23: DELETE /api/v1/body-composition-measurements/{id} (API_SPECIFICATION.md §6.5)
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/body-composition-measurements/{id}',
+    operationId: 'deleteBodyCompositionMeasurement',
+    summary: 'Soft-delete a body composition measurement',
+    description:
+      'Soft-deletes a body composition measurement, setting deleted_at, incrementing version, and recording a sync tombstone. Repeated DELETE is idempotent 204.',
+    request: {
+      params: bodyCompPathParams,
+    },
+    responses: {
+      204: {
+        description: 'Body composition measurement soft-deleted',
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Body composition measurement not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 24: GET /api/v1/sleep-sessions (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/sleep-sessions',
+    operationId: 'listSleepSessions',
+    summary: 'List sleep sessions',
+    description:
+      'Returns a keyset-paginated list of sleep sessions with embedded stages for the authenticated workspace, sorted newest first.',
+    request: {
+      query: sleepSessionListQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Paginated sleep sessions with embedded stages',
+        content: {
+          'application/json': {
+            schema: SleepSessionCollectionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Invalid query parameters (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 25: GET /api/v1/sleep-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/sleep-sessions/{id}',
+    operationId: 'getSleepSession',
+    summary: 'Read a sleep session by ID',
+    description: 'Retrieves an active sleep session with embedded hypnogram stages by ID.',
+    request: {
+      params: sleepPathParams,
+    },
+    responses: {
+      200: {
+        description: 'Sleep session representation with embedded stages',
+        content: {
+          'application/json': {
+            schema: SleepSessionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Sleep session not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 26: PUT /api/v1/sleep-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/sleep-sessions/{id}',
+    operationId: 'putSleepSession',
+    summary: 'Create or idempotent replay sleep session',
+    description:
+      'Creates a new sleep session with embedded stages atomically, or returns 200 OK on identical replay without duplicating stage rows.',
+    request: {
+      params: sleepPathParams,
+      body: {
+        description: 'Sleep session payload with embedded stages',
+        required: true,
+        content: {
+          'application/json': {
+            schema: SleepSessionCreateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Idempotent replay with identical payload',
+        content: {
+          'application/json': {
+            schema: SleepSessionResponse,
+          },
+        },
+      },
+      201: {
+        description: 'Sleep session created',
+        content: {
+          'application/json': {
+            schema: SleepSessionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Not found (cross-workspace ID collision protection)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      409: {
+        description: 'Conflict: ID already exists with differing payload or is deleted (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed on session or stage intervals (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 27: DELETE /api/v1/sleep-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/sleep-sessions/{id}',
+    operationId: 'deleteSleepSession',
+    summary: 'Soft-delete a sleep session',
+    description:
+      'Soft-deletes a sleep session, setting deleted_at, incrementing version, and recording a sync tombstone. Repeated DELETE is idempotent 204.',
+    request: {
+      params: sleepPathParams,
+    },
+    responses: {
+      204: {
+        description: 'Sleep session soft-deleted',
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Sleep session not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 28: GET /api/v1/exercise-sessions (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/exercise-sessions',
+    operationId: 'listExerciseSessions',
+    summary: 'List exercise sessions',
+    description:
+      'Returns a keyset-paginated list of exercise workout sessions for the authenticated workspace, sorted newest first.',
+    request: {
+      query: exerciseSessionListQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Paginated exercise sessions',
+        content: {
+          'application/json': {
+            schema: ExerciseSessionCollectionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Invalid query parameters (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 29: GET /api/v1/exercise-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/exercise-sessions/{id}',
+    operationId: 'getExerciseSession',
+    summary: 'Read an exercise session by ID',
+    description: 'Retrieves an active exercise session by ID.',
+    request: {
+      params: exercisePathParams,
+    },
+    responses: {
+      200: {
+        description: 'Exercise session representation',
+        content: {
+          'application/json': {
+            schema: ExerciseSessionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Exercise session not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 30: PUT /api/v1/exercise-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'put',
+    path: '/api/v1/exercise-sessions/{id}',
+    operationId: 'putExerciseSession',
+    summary: 'Create or idempotent replay exercise session',
+    description:
+      'Creates a new exercise session with client UUIDv7 or returns 200 OK on identical replay. Preserves nullable metrics as null (never zero-filled).',
+    request: {
+      params: exercisePathParams,
+      body: {
+        description: 'Exercise session payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: ExerciseSessionCreateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Idempotent replay with identical payload',
+        content: {
+          'application/json': {
+            schema: ExerciseSessionResponse,
+          },
+        },
+      },
+      201: {
+        description: 'Exercise session created',
+        content: {
+          'application/json': {
+            schema: ExerciseSessionResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Not found (cross-workspace ID collision protection)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      409: {
+        description: 'Conflict: ID already exists with differing payload or is deleted (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed or duration/heart-rate mismatch (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 31: DELETE /api/v1/exercise-sessions/{id} (API_SPECIFICATION.md §6.6)
+  registry.registerPath({
+    method: 'delete',
+    path: '/api/v1/exercise-sessions/{id}',
+    operationId: 'deleteExerciseSession',
+    summary: 'Soft-delete an exercise session',
+    description:
+      'Soft-deletes an exercise session, setting deleted_at, incrementing version, and recording a sync tombstone. Repeated DELETE is idempotent 204.',
+    request: {
+      params: exercisePathParams,
+    },
+    responses: {
+      204: {
+        description: 'Exercise session soft-deleted',
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Exercise session not found (RFC 9457)',
         content: {
           'application/problem+json': {
             schema: ProblemDetails,

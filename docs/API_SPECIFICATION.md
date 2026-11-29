@@ -191,18 +191,36 @@ Canonical Conversion and Hard Sanity:
 - Hard canonical sanity bounds: `10 <= value_mg_dl <= 1500`. Values outside this range are rejected with `422 Unprocessable Entity`.
 - `warnings`: always `[]` (no unapproved speculative clinical warning thresholds).
 
-### 6.4 Observations (steps, HR, SpO2, …)
+### 6.4 Observations and Metric Catalogue
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/observations?metric=steps&from&to&group=day` | `group` ∈ `none|hour|day|week|month` aggregated by metric's aggregation rule; missing buckets are **absent**, not zero |
-| POST | `/observations/batch` | up to 500 items; used mainly via sync push |
-| GET | `/metrics` | metric catalogue |
+| GET | `/metrics` | Seeded global metric catalogue returning `data: [{ code, canonical_unit, kind, min_plausible, max_plausible, aggregation }]`. Workspace-independent. |
+| POST | `/observations/batch` | Ingest up to 500 observation items. Deterministic dedupe key construction: `{source}:{data_origin}:{external_id}` when external ID exists, else SHA-256 (`h1:` prefix). Concurrency-safe deduplication via unique partial index `(workspace_id, dedupe_key)`. Returns `{ inserted_count, duplicate_count, results: [{ id, dedupe_key, status: 'applied' \| 'duplicate' }] }`. |
+| GET | `/observations?metric={code}&from&to&group={interval}` | Query observations. Default `group=none` returns raw observations with keyset pagination (`data: [...]`, `page: { next_cursor, has_more }`). `group` ∈ `hour\|day\|week\|month` aggregates using metric rule (`sum`, `avg`, or `latest`) returning `{ metric, unit, aggregation, group, data: [{ bucket, value, count }] }`. Missing buckets are **absent**, never zero-filled. |
 
 ### 6.5 Body composition
-`/body-composition-measurements` (GET list, PUT by id, DELETE). Body includes `values: [{metric_code, value, unit}]`, `is_estimate`, `algorithm_id`, `algorithm_version`, `protocol_version`, `input_snapshot`, `device_id`, `method`.
+`/body-composition-measurements` (GET list, PUT by id, GET by id, DELETE by id):
+- Supported body composition metrics (10 codes): `weight_kg` (kg), `bmi` (kg_m2), `body_fat_pct` (percent), `muscle_mass_kg` (kg), `skeletal_muscle_pct` (percent), `body_water_pct` (percent), `bone_mass_kg` (kg), `visceral_fat_level` (level), `bmr_kcal` (kcal), `protein_pct` (percent).
+- Keyset-paginated collection (`GET /body-composition-measurements`) with filters: `method`, `is_estimate`, `from`, `to`, `cursor`, `limit`.
+- PUT by ID create/replay semantics: identical payload returns `200 OK` (replay); differing payload on existing active ID returns `409 Conflict`.
+- When `method = bia_scale`, algorithm metadata (`algorithm_id`, `algorithm_version`, `protocol_version`) and non-empty `input_snapshot` are strictly required (returns 422 if omitted). For `method = manual` or `imported`, snapshot is optional and algorithm fields are nullable.
+- DELETE by ID soft-deletes the record (`deleted_at` timestamp set, status preserved) and appends a tombstone entry to `sync_changes` (`op = delete`).
 
 ### 6.6 Sleep and exercise
-`/sleep-sessions` (with embedded `stages[]`), `/exercise-sessions` — GET list/PUT/DELETE, written mostly by sync.
+#### Sleep sessions (`/sleep-sessions`)
+- GET collection with keyset pagination (`limit`, `cursor`, `page: { next_cursor, has_more }`) and filters: `from`, `to`, `local_date`.
+- PUT by ID for create/replay semantics. Requires `start_at`, `end_at` (`end_at > start_at`), `tz_offset_minutes`, `tz_id`, `local_date` (wake-up calendar date `(end_at + tz_offset_minutes)::date`), `total_sleep_minutes`, `awake_minutes`, optional `sleep_score` (0-100), and optional embedded `stages: [{ stage, start_at, end_at }]`.
+- Stages validation: stage enum ∈ `awake|light|deep|rem|unknown`, stage `end_at > start_at`, and stages must lie within parent session boundaries (`start_at >= session.start_at`, `end_at <= session.end_at`).
+- Atomic transactions: parent session and embedded stages are written or rolled back together.
+- GET by ID returns full session representation with embedded stages sorted deterministically by `start_at ASC`.
+- DELETE by ID performs soft delete returning `204 No Content` and records tombstone sync change.
+
+#### Exercise sessions (`/exercise-sessions`)
+- GET collection with keyset pagination and filters: `exercise_type`, `from`, `to`, `cursor`, `limit`.
+- PUT by ID for create/replay semantics. Requires `exercise_type`, `start_at`, `end_at` (`end_at >= start_at`), `tz_offset_minutes`, `tz_id`, `local_date`, `duration_seconds`.
+- Null-preservation: nullable metrics (`active_energy_kcal`, `distance_m`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`) remain `null` when not tracked; null values are **never** converted to zero.
+- Replay: identical payload returns `200 OK`; differing payload returns `409 Conflict`.
+- DELETE by ID performs soft delete returning `204 No Content` and records tombstone sync change.
 
 ### 6.7 Nutrition
 | Method | Path | Notes |

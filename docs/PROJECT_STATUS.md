@@ -1,7 +1,7 @@
 # Project Status
 
 **Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-007 Blood Pressure and Glucose API)
+**Updated by:** Google Antigravity (T-008 Observations and Body Composition API)
 
 ## 1. Current phase
 
@@ -14,20 +14,22 @@
 
 **Milestone 2 — Core Data APIs (In Progress).**
 - Task **T-006 (Profile and devices API)** is complete and accepted.
-- Task **T-007 (Blood pressure and glucose API)** is complete:
-  - Blood pressure endpoints implemented: PUT `/api/v1/blood-pressure-readings/{id}`, GET `/api/v1/blood-pressure-readings/{id}`, GET `/api/v1/blood-pressure-readings` (keyset pagination + date/session filters), PATCH `/api/v1/blood-pressure-readings/{id}` (`base_version` concurrency control), DELETE `/api/v1/blood-pressure-readings/{id}` (soft-delete 204 tombstone), and GET `/api/v1/blood-pressure-readings/summary` (aggregates by `day` or non-null `session`).
-  - Glucose endpoints implemented: PUT `/api/v1/glucose-readings/{id}`, GET `/api/v1/glucose-readings/{id}`, GET `/api/v1/glucose-readings` (keyset pagination + date/context filters), PATCH `/api/v1/glucose-readings/{id}` (`base_version`), DELETE `/api/v1/glucose-readings/{id}` (soft-delete 204 tombstone).
-  - Glucose canonical conversion logic: factor 18.0156 for mmol/L, 1.0 for mg/dL, 2-decimal half-up rounding (5.6 mmol/L -> 100.89 mg/dL satisfying 100.9 ±0.05 mg/dL acceptance criterion). Hard canonical bounds (10-1500 mg/dL).
-  - Soft warnings implemented for BP (FR-BP-3: systolic < 50 or > 300, diastolic < 30 or > 200, pulse > 250 bpm); glucose warnings always `[]`.
-  - Concurrency & Transactions: writes serialized under workspace advisory transaction locks `pg_advisory_xact_lock(hashtext(workspaceId))`. Identical PUT replay returns 200 OK without writing revisions or sync change log. Differing PUT returns 409 Conflict without overwriting. Soft-deleted PUT returns 409 Conflict. Missing/foreign ID returns 404 without leaking existence.
-  - Revisions recorded atomically on edit (`reason: 'user_correction'`). Sync changes recorded atomically (`op: 'upsert'` or `'delete'`).
-  - OpenAPI 3.1.0 registry updated with 7 new operations; validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
-  - Automated tests: 289 total tests passing across monorepo (121 contracts + 168 web), including 49 new integration tests for T-007 (27 BP + 22 glucose).
+- Task **T-007 (Blood pressure and glucose API)** is complete and accepted in coordinator history.
+- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is complete on branch `feat/t-008-observations-body-composition-api`:
+  - Metric catalogue API (`GET /api/v1/metrics`) returning seeded global metric catalogue with metadata (`code`, `canonical_unit`, `kind`, `min_plausible`, `max_plausible`, `aggregation`). Workspace-independent.
+  - Observations batch ingestion (`POST /api/v1/observations/batch`) accepting up to 500 items with deterministic deduplication key construction per `DATABASE_DESIGN.md` §7: `{source}:{data_origin}:{external_id}` when external ID exists, otherwise SHA-256 truncated to 32 hex chars with `h1:` prefix. Concurrency-safe deduplication via partial unique index `(workspace_id, dedupe_key)`; duplicates return `status: 'duplicate'` without creating a second row or overwriting existing observations.
+  - Observations query & aggregation (`GET /api/v1/observations`): `group=none` supports keyset pagination; `group=hour|day|week|month` aggregates using metric rule (`sum`, `avg`, `latest`). Missing buckets remain absent, never zero-filled; null-versus-zero semantics preserved.
+  - Body composition API (`/api/v1/body-composition-measurements`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete (204). Supports 10 documented metrics (`weight_kg`, `bmi`, `body_fat_pct`, `muscle_mass_kg`, `skeletal_muscle_pct`, `body_water_pct`, `bone_mass_kg`, `visceral_fat_level`, `bmr_kcal`, `protein_pct`). When `method=bia_scale`, strictly validates `algorithm_id`, `algorithm_version`, `protocol_version`, and non-empty `input_snapshot`. Preserves immutable input snapshot in PostgreSQL.
+  - Sleep sessions API (`/api/v1/sleep-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Validates embedded hypnogram `stages[]` (`awake`, `light`, `deep`, `rem`, `unknown`) within parent session boundaries. Atomically writes parent and stages in transaction. Sets `local_date` to wake-up date `(end_at + tz_offset_minutes)::date`.
+  - Exercise sessions API (`/api/v1/exercise-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Preserves nullable metrics (`active_energy_kcal`, `distance_m`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`) as `null` without zero-filling.
+  - Unresolved Owner Decision OD-11 respected: generic observation API implemented without hard-coding speculative retention window or heart-rate downsampling policies.
+  - OpenAPI 3.1.0 registry updated with 15 new operations (Operations 17–31); validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
+  - Automated tests: 374 total tests passing across monorepo (153 contracts + 221 web), including 53 new integration tests for T-008 (5 metrics, 13 observations, 12 body composition, 11 sleep, 12 exercise).
   - Next.js production build, ESLint, Prettier, and TypeScript typechecking pass with 0 errors.
 
 ## 2. Reality check (what is NOT done)
 
-- Tasks T-008 through T-028 are not started.
+- Tasks T-009 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -78,7 +80,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | Milestone | Status | Details |
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
-| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 complete (289 tests passing, BP & Glucose API, PUT idempotency, PATCH concurrency, DELETE 204, BP summary, revisions & change-log, OpenAPI 3.1 updated)**. Ready for coordinator review. |
+| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 accepted**; **T-008 complete (374 tests passing, metric catalogue, observations batch deduplication & aggregation, body composition with BIA validation, sleep sessions with embedded stages, exercise sessions preserving nulls, OpenAPI 3.1 updated)**. Ready for coordinator review. |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
@@ -95,5 +97,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Coordinator review and formal acceptance of **T-007 Blood Pressure and Glucose API**.
-2. Upon approval, proceed to **T-008 Observations API**.
+1. Coordinator review and formal acceptance of **T-008 Observations and Body Composition API**.
+2. Upon approval, proceed to **T-009 Sync Engine**.

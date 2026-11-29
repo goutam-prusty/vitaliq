@@ -18,6 +18,7 @@ export const CONTRACT_VERSION: ContractVersion = {
 
 // Common helpers
 export * from './helpers/timeValidation';
+export * from './helpers/dedupe';
 
 // Common primitives and enums
 export * from './common/primitives';
@@ -39,3 +40,18 @@ export * from './domain/profile';
 
 // Domain: Devices
 export * from './domain/devices';
+
+// Domain: Metrics
+export * from './domain/metrics';
+
+// Domain: Observations
+export * from './domain/observations';
+
+// Domain: Body Composition
+export * from './domain/bodyComposition';
+
+// Domain: Sleep
+export * from './domain/sleep';
+
+// Domain: Exercise
+export * from './domain/exercise';
