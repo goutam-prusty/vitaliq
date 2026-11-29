@@ -60,6 +60,8 @@
 - **Owner Approval (2026-11-28, T-002 / ADR-016):** Time model validated as `local_date` against `measured_at + tz_offset_minutes` with `tz_id` independent; no `measured_at_local`.
 - **Owner Approval (2026-11-28, T-002 / ADR-016):** Pagination default limit 50, maximum limit 200 (`?limit=50&cursor=...`).
 - **Owner Approval (2026-11-28, T-002 / ADR-016):** OpenAPI scope restricted to documented BP and glucose PUT-by-ID operations (`/api/v1/blood-pressure-readings/{id}`, `/api/v1/glucose-readings/{id}`). Detailed contract ADR recorded in ADR-016.
+- **Owner Approval (2026-11-29, T-005 / ADR-017):** Dedicated Non-Sync HTTP Idempotency Store (`http_idempotency_keys` table) for non-sync POST creation endpoints.
+- **Owner Approval (2026-11-29, T-009 / ADR-018):** Dedicated Per-Workspace Compaction Horizon Store (`sync_compaction_horizons` table) as the persistent source of truth for synchronization compaction boundaries. Required correctness rules: `horizon_seq = 0` default for missing row; HTTP 410 returned only when `cursor < horizon_seq`; snapshot-consistent horizon and change reading; no inference of compaction from global sequence gaps or `MIN(sync_changes.seq)`. OD-13 remains Proposed/Open (operational retention durations and automated background compaction schedulers remain unapproved).
 
 ## 4. Proposed (awaiting owner approval)
 
@@ -67,7 +69,7 @@ Decisions ADR-001, 004, 006, 009, 010, 011, 014, 015 and provisional ADR-010-A/B
 
 ## 5. Pending decisions (owner)
 
-OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3. (OD-05 Android auth and OD-10 rate-limit storage resolved in T-004).
+OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention (remains Proposed/Open; ADR-018 defines the compaction horizon mechanism, but the operational retention duration and automated background pruning remain unapproved) · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3. (OD-05 Android auth and OD-10 rate-limit storage resolved in T-004).
 
 **Blocking the next task (T-005):** Coordinator review and formal acceptance of T-004.
 
@@ -82,7 +84,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | Milestone | Status | Details |
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
-| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted & merged into main (`3e63a55`)**. T-009 next. |
+| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted & merged into main (`3e63a55`)**. ADR-018 accepted; T-009 next (not started). |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
@@ -99,4 +101,4 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Proceed to **T-009 Sync and Change-Log Ingestion API** (bidirectional delta sync, cursor pagination, client idempotency keys, and conflict resolution), without starting it.
+1. Proceed to **T-009 Sync and Change-Log Ingestion API** (bidirectional delta sync, cursor pagination, client idempotency keys, and ADR-018 compaction horizon migration), without starting it.

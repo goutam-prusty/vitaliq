@@ -329,7 +329,15 @@ Client behaviour: `applied`/`duplicate` → remove from outbox; `conflict` → a
                { "seq": 10241, "entity_type": "glucose_reading", "entity_id": "…", "op": "delete", "version": 4 } ],
   "next_cursor": 10241, "has_more": false }
 ```
-Client applies changes in `seq` order in one Room transaction, then stores `next_cursor`. Own changes echo back and are applied idempotently (version compare). If `cursor` is older than the compaction horizon, server returns `410 Gone` with `{ "action": "full_resync" }`; the client then runs a full pull by resource (paginated GETs) and resets its cursor.
+Client applies changes in `seq` order in one Room transaction, then stores `next_cursor`. Own changes echo back and are applied idempotently (version compare).
+
+**Compaction horizon and 410 evaluation rules (ADR-018)**:
+- Persistent horizon: Evaluated against `sync_compaction_horizons.horizon_seq` for the authenticated workspace. A missing horizon row strictly means `horizon_seq = 0`.
+- 410 condition: Server returns HTTP `410 Gone` with `{ "action": "full_resync" }` **only** when `cursor < horizon_seq`. When 410 is received, the client runs a full pull by resource (paginated GETs) and resets its cursor to the latest server cursor.
+- Valid cursors: A cursor equal to or greater than `horizon_seq` is never expired. A cursor ahead of the workspace's latest change remains valid and returns an empty changes page (`{ "changes": [], "next_cursor": cursor, "has_more": false }`).
+- No gap inference: Because `seq` is global across all workspaces, compaction must never be inferred from global sequence gaps or `MIN(sync_changes.seq)`. Fresh workspaces with changes starting at high sequence numbers never return 410 to new clients with `cursor = 0`.
+- Snapshot-consistent pull: Pull operations must evaluate `horizon_seq` and fetch `sync_changes` rows from **one consistent PostgreSQL snapshot** (using a single SQL query / CTE or an explicit transaction snapshot). Executing separate, non-transactional `READ COMMITTED` queries is strictly prohibited to prevent race conditions with concurrent compaction.
+- Filtered pulls: Android clients maintaining a single unified `pull_cursor` must omit `entity_types` during regular sync cycles to prevent skipping interleaved changes of other entity types. Filtering by `entity_types` is reserved for diagnostic inspection.
 
 ### 9.5 Conflict policy per record class
 | Class | Policy |

@@ -118,6 +118,43 @@ Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displa
   - Non-sync HTTP idempotency and sync engine outbox idempotency are cleanly decoupled at the database and application layers.
   - Future modifications to mobile sync protocols will not risk breaking general HTTP API endpoints, and vice versa.
 
+### ADR-018 Dedicated Per-Workspace Compaction Horizon Store — Accepted [C owner approval 2026-11-29]
+- **Context**:
+  - In `API_SPECIFICATION.md` §9.4 and `DATABASE_DESIGN.md` §8, synchronization pull operations evaluate whether a client's `cursor` is older than the server's compaction horizon, returning HTTP `410 Gone` with `{"action":"full_resync"}` when historical changes have been pruned.
+  - In `DATABASE_DESIGN.md` §4.11 and schema `sync_changes`, `seq` is defined as a PostgreSQL `bigserial PK`. As a result, `seq` is generated from a single global sequence (`sync_changes_seq_seq`) across all workspaces.
+  - An investigation identified that naive cursor expiration checks relying on `MIN(sync_changes.seq)` scoped to a workspace are fundamentally flawed:
+    1. **Global sequence gaps cause false 410 errors on fresh workspaces**: A new workspace's first-ever change may receive a high sequence number (e.g. 1000) because other workspaces generated prior changes. An uncompacted workspace with changes starting at 1000 would falsely return 410 to a new client presenting initial `cursor = 0`, triggering an infinite full-resync loop.
+    2. **Compacted workspaces cannot be distinguished from fresh workspaces**: If compaction prunes all historical changes for a workspace down to 0 rows, and a new change later arrives at sequence 5000, `MIN(seq)` returns 5000. It is mathematically impossible from `sync_changes` alone to distinguish this compacted state (where a client at cursor 0 or 2500 must receive 410) from an uncompacted workspace whose first change was 5000 (where a client at cursor 0 must receive 200 OK).
+    3. **Total compaction causes silent missed history**: If an entire workspace change log is pruned to 0 rows, `MIN(seq)` returns `NULL`. A client presenting an expired cursor would receive `{ changes: [], next_cursor: cursor }`, silently missing all purged history.
+- **Decisions**:
+  1. **Dedicated Horizon Table Approved**: Add a dedicated table `sync_compaction_horizons` as the persistent source of truth for the highest sequence boundary through which a workspace's change history is guaranteed to have been pruned:
+     - `workspace_id`: `uuid PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE`.
+     - `horizon_seq`: `bigint NOT NULL DEFAULT 0` (non-negative sequence marker).
+     - `compacted_at`: `timestamptz NOT NULL DEFAULT now()` (timestamp recording the latest successful compaction).
+     - `last_pruned_count`: `integer NOT NULL DEFAULT 0` (operational metadata recording rows removed in the latest compaction pass).
+  2. **Required Correctness Rules**:
+     1. **Default Horizon**: A missing horizon row for a workspace strictly means `horizon_seq = 0`. Uncompacted workspaces require no pre-populated rows.
+     2. **410 Condition**: The pull endpoint returns HTTP `410 Gone` with `{"action":"full_resync"}` **only** when `cursor < horizon_seq`.
+     3. **Actual Deletion Invariant**: Rows with `seq <= horizon_seq` must have been permanently removed from `sync_changes` by the corresponding successful compaction pass.
+     4. **Atomic Advancement**: Deleting pruned `sync_changes` rows and advancing `horizon_seq` must execute in the same atomic database transaction under per-workspace advisory lock `pg_advisory_xact_lock(hashtext(workspace_id))`.
+     5. **Monotonicity**: `horizon_seq` must never decrease. Updates must use `horizon_seq = GREATEST(sync_compaction_horizons.horizon_seq, EXCLUDED.horizon_seq)`.
+     6. **No Phantom Advancement**: Do not advance the horizon when no rows were actually deleted.
+     7. **No Gap Inference**: Never infer compaction from global sequence gaps or `MIN(sync_changes.seq)`.
+     8. **Snapshot-Consistent Pull**: Pull operations must evaluate `horizon_seq` and fetch `sync_changes` rows from **one consistent PostgreSQL snapshot** (using a single SQL query / CTE or an explicit transaction snapshot). Executing separate, non-transactional `READ COMMITTED` queries is strictly prohibited to prevent race conditions with concurrent compaction.
+     9. **Cursor at or Beyond Horizon**: A cursor equal to or greater than `horizon_seq` is not expired. If `cursor >= horizon_seq`, the server returns changes `WHERE seq > cursor`.
+     10. **Cursor Ahead of Latest Change**: A cursor ahead of the latest workspace change remains valid and returns an empty changes page (`{ changes: [], next_cursor: cursor, has_more: false }`).
+- **Explicit Boundaries & Exclusions**:
+  - **OD-13 Status Unchanged**: OD-13 remains Proposed / Open. This decision establishes the tracking mechanism and protocol invariants; it does **not** approve 30-day idempotency retention or 180-day change-log retention as operational policy.
+  - **No Background Compaction Daemon in T-009**: T-009 implements the schema table, pull 410 enforcement, and a manual/programmatic compaction helper for testing (e.g. S9). Automated background cron/worker scheduling is deferred until retention policies are formally resolved.
+- **Alternatives Considered & Rejected**:
+  - *Option 1: Scoped `MIN(sync_changes.seq)` without dedicated table*: Rejected as mathematically unsound in multi-tenant databases with global sequences. Causes false 410 errors on initial sync and silent data loss on total compaction.
+  - *Option 2: Add `compaction_horizon_seq` column to `workspaces` table*: Rejected because it leaks sync-specific replication concerns into the core tenancy module, violating domain boundary separation (ADR-005, DATABASE_DESIGN §4).
+  - *Option 3: Synthetic sentinel/tombstone row in `sync_changes`*: Rejected because it pollutes the client replication stream, violates `op` CHECK constraints, and fails to handle total compaction cleanly.
+- **Consequences**:
+  - T-009 implementation requires a database migration creating `sync_compaction_horizons`.
+  - Guarantees zero false 410 responses for new workspaces and new clients starting from `cursor = 0`.
+  - Guarantees snapshot-isolated, race-free replication during concurrent compaction and pull requests.
+
 ## 3. Open decisions requiring owner approval
 
 | ID | Question | Options | Recommended default |

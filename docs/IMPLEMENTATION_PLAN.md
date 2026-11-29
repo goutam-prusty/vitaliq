@@ -87,10 +87,10 @@ Common abbreviations: AC = acceptance criteria, V = verification steps.
 - Tests: aggregation unit tests with gaps; DB dedupe tests; contract fixtures.
 
 ### T-009 Sync API
-- Context: API §9; DB §4.11, §8.
-- Scope: client register, push (ordered ops, savepoints, idempotency table, results), pull (cursor, tombstones, 410 full_resync), status, source-state endpoint, compaction job design (manual script; scheduled later).
-- AC: replaying any push batch yields identical state/results (`duplicate`); out-of-order concurrent pushes keep `seq` consistent; deletes propagate; rejected ops reported not dropped; pull from cursor 0 reproduces full dataset.
-- Tests: sync matrix (see TESTING §7): duplicate, partial failure, conflict, tombstone, late-arrival, large batch (200), cursor resume, concurrency.
+- Context: API §9; DB §4.11, §8; ADR-006, ADR-017, ADR-018.
+- Scope: DDL migration for `sync_compaction_horizons` table (ADR-018); client register (`POST /sync/clients/register`), push (`POST /sync/push`: ordered ops, per-operation savepoints, domain dispatchers including observation sync handler, idempotency table caching, results), pull (`GET /sync/pull`: snapshot-consistent horizon check, cursor pagination, tombstones, 410 full_resync strictly when `cursor < horizon_seq`), status (`GET /sync/status`), source-state endpoint (`POST /sync/source-state`), atomic compaction helper/script updating `sync_compaction_horizons` (scheduled worker deferred; OD-13 remains Open).
+- AC: replaying any push batch yields identical state/results (`duplicate`); out-of-order concurrent pushes keep `seq` consistent; deletes propagate; rejected ops reported not dropped; pull from cursor 0 reproduces full dataset even with global sequence gaps; HTTP 410 returned only when `cursor < horizon_seq`; pull reads horizon and changes from a single consistent snapshot.
+- Tests: sync matrix (see TESTING §7): duplicate, partial failure, conflict, tombstone, late-arrival, large batch (200), cursor resume, concurrency, and compaction horizon scenarios (S9, S9a–S9f: global sequence gaps, cursor at/ahead of horizon, total compaction, post-compaction write, concurrent pull/compaction).
 
 ## M3 — Web MVP
 

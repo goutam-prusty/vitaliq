@@ -70,7 +70,13 @@ Run against backend integration (TS) and Android engine (Kotlin) with the same s
 | S6 | Edit on web while Android offline edits same manual BP | conflict surfaced; no silent overwrite |
 | S7 | Network drop mid-push | outbox ops remain pending; retry idempotent |
 | S8 | App killed between server ack and local `done` | next cycle gets `duplicate`; consistent |
-| S9 | Pull with cursor behind compaction horizon | 410 → full resync → cursor reset; data equal |
+| S9 | Pull with cursor behind compaction horizon | `cursor < horizon_seq` returns `410 Gone` with `{"action":"full_resync"}` → full resync → cursor reset; data equal (ADR-018) |
+| S9a | Fresh workspace with global sequence gap | First change has global seq > 1 (e.g. 1000); client with `cursor = 0` receives change without 410 |
+| S9b | Cursor equal to or immediately before earliest retained change | Uncompacted: `cursor = 0` receives all changes; Compacted: `cursor = horizon_seq` receives `seq > horizon_seq`; no 410 in either case |
+| S9c | Total compaction (all changes pruned) | Change log has 0 rows; client with `cursor < horizon_seq` returns 410; client with `cursor >= horizon_seq` returns empty page with `next_cursor = cursor` |
+| S9d | New change arriving after total compaction | Client with `cursor < horizon_seq` returns 410; client with `cursor >= horizon_seq` receives new change with `seq > horizon_seq` |
+| S9e | Cursor ahead of latest workspace change | Client presenting cursor ahead of workspace's highest sequence returns empty page with `next_cursor = cursor`; no 410 |
+| S9f | Concurrent pull and compaction | Pull reads horizon and changes from single consistent snapshot; receives either pre-compaction data or post-compaction 410/data; never partial or corrupt state |
 | S10 | Late-arriving Samsung record (older timestamp) | stored, appears in correct day |
 | S11 | Two Android clients | both converge after pulls |
 | S12 | 200-op batch / 5,000 backlog | batched; order preserved; memory bounded |

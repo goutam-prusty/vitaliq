@@ -168,6 +168,7 @@ Check: at least one of `value_numeric` / `value_text` non-null.
 |---|---|
 | `sync_clients` | `id` (client-generated uuid), `workspace_id`, `platform` (`android`,`web`), `label`, `app_version`, `last_seen_at`, `last_push_at`, `last_pull_cursor bigint`. |
 | `sync_changes` | `seq bigserial PK`, `workspace_id`, `entity_type`, `entity_id`, `op` (`upsert`,`delete`), `entity_version int`, `changed_at`, `origin_client_id`. Appended in the same transaction as the entity write. Index `(workspace_id, seq)`. |
+| `sync_compaction_horizons` | `workspace_id uuid PK` (FK `workspaces.id` ON DELETE CASCADE), `horizon_seq bigint not null default 0`, `compacted_at timestamptz not null default now()`, `last_pruned_count integer not null default 0`. Persistent record of the highest sequence boundary through which change history is guaranteed to have been pruned (ADR-018). |
 | `idempotency_keys` | `workspace_id`, `client_id`, `client_op_id uuid`, `request_hash`, `response_status`, `response_body jsonb` (small), `created_at`; PK `(workspace_id, client_id, client_op_id)`; retained ≥ 30 days (OD-13). Strictly for sync operations. |
 | `http_idempotency_keys` | `workspace_id uuid`, `key text`, `request_hash text`, `response_status smallint`, `response_body jsonb`, `created_at timestamptz`, `expires_at timestamptz`. PK `(workspace_id, key)`. FK `workspace_id` → `workspaces.id` (`ON DELETE CASCADE`). B-tree index on `expires_at`. CHECK constraint `http_idempotency_keys_state_check` enforcing consistent in-progress or completed states. Retained 30 days. Dedicated to non-sync HTTP creation endpoints (ADR-017). |
 | `source_sync_state` | `workspace_id`, `client_id`, `source` (`samsung_health`,`health_connect`), `data_type`, `permission_state`, `change_token` (opaque text, device-local truth but mirrored for diagnostics), `last_success_at`, `last_error_code`, `last_error_at`, `coverage_start`, `coverage_end`. |
@@ -175,7 +176,7 @@ Check: at least one of `value_numeric` / `value_text` non-null.
 
 ## 5. Relationships (key FKs)
 
-- Every `workspace_id` → `workspaces.id` (`ON DELETE CASCADE` supports full purge).
+- Every `workspace_id` → `workspaces.id` (`ON DELETE CASCADE` supports full purge, including `sync_compaction_horizons`).
 - `*.device_id` → `devices.id` (`ON DELETE SET NULL`).
 - `*.source_id` → `data_sources.id` (`ON DELETE RESTRICT`).
 - `body_composition_values.measurement_id` → measurements (`CASCADE`).
@@ -196,6 +197,7 @@ Check: at least one of `value_numeric` / `value_text` non-null.
 | meal_log_items | `(workspace_id, local_date, meal_type)` |
 | lab_results | `(workspace_id, loinc_code, report_id)`; `(workspace_id, normalized_test_name)` |
 | sync_changes | `(workspace_id, seq)` |
+| sync_compaction_horizons | PK `workspace_id` |
 | all syncable | Ordering for sync comes from `sync_changes`; entity rows keep `version` only. |
 
 ## 7. Deduplication keys
@@ -210,6 +212,12 @@ Manual and scale records have no external id; their idempotency comes from clien
 
 - `sync_changes.seq` is a global monotonically increasing bigint. Because transactions can commit out of order, readers pull `seq > cursor` and tolerate gaps; to avoid skipping late-committing lower seqs, the pull endpoint only returns changes with `seq <= (min in-flight)`-safe horizon — simplest approach for single-user volume: **take an advisory lock per workspace when appending changes** (`pg_advisory_xact_lock(hash(workspace_id))`) so commits are serialized per workspace and `seq` order = commit order. Decision recorded in ADR-006.
 - Entity `version` increments on each update; clients send `base_version` for updates.
+- **Compaction horizon and 410 semantics (ADR-018)**:
+  - Sequence numbers are global across all workspaces. A workspace's initial change may have a high sequence number due to prior activity in other workspaces. Never infer compaction from global sequence gaps or `MIN(sync_changes.seq)`.
+  - The persistent source of truth for the compaction boundary is `sync_compaction_horizons.horizon_seq`. A missing row strictly means `horizon_seq = 0`.
+  - Pull returns HTTP `410 Gone` with `{"action":"full_resync"}` **only** when `cursor < horizon_seq`. A cursor equal to or greater than the horizon is not expired. A cursor ahead of the workspace's latest change returns an empty page.
+  - Compaction deletes pruned rows `WHERE workspace_id = $ws AND seq <= $pruneUpToSeq` and updates `sync_compaction_horizons` atomically within `pg_advisory_xact_lock(hashtext(workspace_id))`. The horizon must never decrease, and must not advance if no rows were deleted.
+  - Pull endpoints must read `horizon_seq` and change rows from **one consistent PostgreSQL snapshot** (via a single statement/CTE or transaction snapshot) to prevent race conditions with concurrent compaction.
 
 ## 9. Historical integrity strategy
 
