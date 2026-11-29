@@ -160,14 +160,18 @@ export function createRoute<
             }
 
             return {
-              status: result.status ?? 200,
+              status: result.status ?? (result.data !== undefined ? 200 : 204),
               body: result.data,
             };
           },
         });
 
+        const isNoBodyStatus =
+          idempotencyResult.status === 204 ||
+          idempotencyResult.status === 205 ||
+          idempotencyResult.status === 304;
+
         const resHeaders = new Headers({
-          'Content-Type': 'application/json; charset=utf-8',
           [REQUEST_ID_HEADER]: requestId,
         });
 
@@ -175,10 +179,18 @@ export function createRoute<
           resHeaders.set('X-Idempotent-Replay', 'true');
         }
 
-        response = new Response(JSON.stringify(idempotencyResult.body), {
-          status: idempotencyResult.status,
-          headers: resHeaders,
-        });
+        if (isNoBodyStatus || idempotencyResult.body === undefined) {
+          response = new Response(null, {
+            status: idempotencyResult.status,
+            headers: resHeaders,
+          });
+        } else {
+          resHeaders.set('Content-Type', 'application/json; charset=utf-8');
+          response = new Response(JSON.stringify(idempotencyResult.body), {
+            status: idempotencyResult.status,
+            headers: resHeaders,
+          });
+        }
       } else {
         const result = await definition.handler({
           workspaceId,
@@ -197,12 +209,13 @@ export function createRoute<
           response = result;
         } else {
           const status = result.status ?? (result.data !== undefined ? 200 : 204);
+          const isNoBodyStatus = status === 204 || status === 205 || status === 304;
           const resHeaders = new Headers({
             [REQUEST_ID_HEADER]: requestId,
             ...(result.headers || {}),
           });
 
-          if (result.data !== undefined) {
+          if (!isNoBodyStatus && result.data !== undefined) {
             resHeaders.set('Content-Type', 'application/json; charset=utf-8');
             response = new Response(JSON.stringify(result.data), {
               status,

@@ -88,6 +88,7 @@ Rule: a task is not done until the docs agree with the code.
 - Review checklist: AC met; tests meaningful (not only happy path); no cross-workspace leaks; no health data in logs; error handling; migrations backward compatible; contract and fixtures updated; no unnecessary dependencies; naming matches glossary.
 - Required evidence in summaries: command output for typecheck, lint, tests; list of new tests mapped to AC.
 - For high-risk areas (sync, auth, migrations, nutrition snapshots, dedupe) ChatGPT requests a second review pass focused on failure modes.
+- Transaction propagation: handlers performing database writes inside an idempotent route (`createRoute` with `idempotent: true`) must use the supplied transaction (`ctx.tx`) for all participating database writes to preserve atomicity between resource creation and idempotency response persistence.
 
 ## 7. Incremental implementation rules
 

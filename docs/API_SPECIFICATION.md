@@ -76,6 +76,7 @@ Zod at the edge; unknown fields rejected (`strict`) on writes. Hard bounds (DB) 
   - Concurrent requests presenting the same key are serialized by the advisory lock within a transaction so exactly one request executes creation and others replay the cached response.
   - Transaction rollback on service errors removes in-flight uncommitted keys, allowing clean retries.
   - Keys are retained for 30 days (`expires_at`); expired keys may be reused as fresh requests.
+  - **Developer Guidance — Transaction Propagation**: Handlers performing database writes inside an idempotent route (`createRoute` with `idempotent: true`) must use the transaction context supplied via `ctx.tx` (e.g. `ctx.tx.insert(...)`) for all participating database writes. This is necessary to preserve atomicity between resource creation and idempotency response persistence: if an error occurs during handler execution or idempotency persistence, all writes roll back together cleanly.
 - Entity creation with a client-supplied `id` (UUIDv7) is idempotent by design: `PUT /{resource}/{id}` creates or returns the existing equal record.
 
 ### 5.7 Concurrency

@@ -20,7 +20,7 @@
   - Transactional change-log append helper (`appendChangeLog`) with per-workspace PostgreSQL advisory lock `pg_advisory_xact_lock(hashtext(workspaceId))` ensuring commit-order sequencing without cross-workspace contention (ADR-006).
   - Non-sync HTTP idempotency helper (`withIdempotency`) coordinating `http_idempotency_keys` and transaction advisory locks `pg_advisory_xact_lock(hashtext(workspaceId), hashtext(key))` with replay of cached status/body and 30-day retention (ADR-017).
   - Shared route wrapper (`createRoute`) enforcing the complete request lifecycle (request ID -> server-side auth/workspace -> Zod parsing -> idempotency -> service -> response mapping -> error mapping & logging).
-  - 160 automated tests passing across the monorepo (69 contracts + 91 web), including 34 new tests for T-005 (22 unit + 4 change-log concurrency + 8 idempotency & route wrapper integration).
+  - 163 automated tests passing across the monorepo (69 contracts + 94 web), including 37 new tests for T-005 (22 unit + 4 change-log concurrency + 11 idempotency & route wrapper integration, covering 204 fresh/replay and concurrent mismatch race conditions).
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
@@ -80,7 +80,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 complete (160 tests passing, real-PostgreSQL verified, change-log sequence ordering, http_idempotency_keys, RFC 9457 error mapping, Neon dev branch migrated)**. Ready for coordinator review. |
+| **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 complete (163 tests passing, real-PostgreSQL verified, change-log sequence ordering, http_idempotency_keys, RFC 9457 error mapping, 204 fresh/replay verified, concurrent mismatch verified, Neon dev branch migrated)**. Ready for coordinator review. |
 | M2 Core data APIs (T-006–T-009) | Next | T-006 Observation Read and Write Endpoints |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |

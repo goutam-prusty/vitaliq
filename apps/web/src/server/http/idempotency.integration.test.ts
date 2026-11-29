@@ -389,4 +389,248 @@ describe('HTTP Idempotency and Route Wrapper Integration Tests', () => {
     expect(problem.type).toBe('https://health.goutamprusty.com/problems/unauthenticated');
     expect(problem.status).toBe(401);
   });
+
+  it('9. route wrapper handles idempotent 204 No Content correctly on fresh and replay', async () => {
+    let executionCount = 0;
+    const key = `route-204-key-${Date.now()}`;
+
+    const route = createRoute({
+      dbInstance: db,
+      idempotent: true,
+      handler: async (ctx) => {
+        executionCount++;
+        expect(ctx.workspaceId).toBe(testWorkspaceId);
+        return {
+          status: 204,
+        };
+      },
+    });
+
+    // 1. First request returns 204 without throwing
+    const req1 = new Request('http://localhost:3000/api/v1/delete-action', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${testSessionToken}`,
+        'Idempotency-Key': key,
+      },
+    });
+
+    const res1 = await route(req1);
+    expect(res1.status).toBe(204);
+    // 2. Response body is empty
+    const text1 = await res1.text();
+    expect(text1).toBe('');
+    // 3. No JSON Content-Type header is emitted
+    expect(res1.headers.get('content-type')).toBeNull();
+    // 4. Request-ID header is present
+    expect(res1.headers.get('x-request-id')).toBeDefined();
+    expect(executionCount).toBe(1);
+
+    // 5. Repeated request replays 204 without executing the handler again
+    const req2 = new Request('http://localhost:3000/api/v1/delete-action', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${testSessionToken}`,
+        'Idempotency-Key': key,
+      },
+    });
+
+    const res2 = await route(req2);
+    expect(res2.status).toBe(204);
+    const text2 = await res2.text();
+    expect(text2).toBe('');
+    expect(res2.headers.get('content-type')).toBeNull();
+    expect(res2.headers.get('x-request-id')).toBeDefined();
+    // 6. Replay header is present on the repeated response
+    expect(res2.headers.get('x-idempotent-replay')).toBe('true');
+    expect(executionCount).toBe(1); // handler was not re-executed
+  });
+
+  it('10. handles JSON null body with status 200 and bodyless status 205', async () => {
+    // A. status 200 with JSON null value retains application/json and returns null
+    let exec200 = 0;
+    const jsonNullRoute = createRoute({
+      dbInstance: db,
+      idempotent: true,
+      handler: async () => {
+        exec200++;
+        return {
+          status: 200,
+          data: null,
+        };
+      },
+    });
+
+    const key200 = `key-json-null-${Date.now()}`;
+    const reqJsonNull = new Request('http://localhost:3000/api/v1/json-null', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${testSessionToken}`,
+        'Idempotency-Key': key200,
+      },
+    });
+
+    const resJsonNull1 = await jsonNullRoute(reqJsonNull);
+    expect(resJsonNull1.status).toBe(200);
+    expect(resJsonNull1.headers.get('content-type')).toContain('application/json');
+    const jsonVal1 = await resJsonNull1.json();
+    expect(jsonVal1).toBeNull();
+    expect(exec200).toBe(1);
+
+    // Replay of JSON null 200 response
+    const resJsonNull2 = await jsonNullRoute(reqJsonNull);
+    expect(resJsonNull2.status).toBe(200);
+    expect(resJsonNull2.headers.get('content-type')).toContain('application/json');
+    expect(resJsonNull2.headers.get('x-idempotent-replay')).toBe('true');
+    const jsonVal2 = await resJsonNull2.json();
+    expect(jsonVal2).toBeNull();
+    expect(exec200).toBe(1);
+
+    // B. status 205 Reset Content has null body and no content-type
+    const route205 = createRoute({
+      dbInstance: db,
+      idempotent: true,
+      handler: async () => ({ status: 205 }),
+    });
+
+    const req205 = new Request('http://localhost:3000/api/v1/reset', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${testSessionToken}`,
+        'Idempotency-Key': `key-205-${Date.now()}`,
+      },
+    });
+
+    const res205 = await route205(req205);
+    expect(res205.status).toBe(205);
+    expect(await res205.text()).toBe('');
+    expect(res205.headers.get('content-type')).toBeNull();
+  });
+
+  it('11. serializes concurrent requests with same key and different bodies: one succeeds, one receives IdempotencyMismatchError', async () => {
+    const key = `concurrent-mismatch-${Date.now()}`;
+    const payloadA = { action: 'create-a', val: 100 };
+    const payloadB = { action: 'create-b', val: 200 };
+
+    let executionCount = 0;
+    let winningPayload: typeof payloadA | typeof payloadB | null = null;
+
+    const waitForBlockedAdvisoryLock = async (timeoutMs = 5000): Promise<void> => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        const res = await pool.query(
+          "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted = false",
+        );
+        if (Number(res.rows[0].count) > 0) {
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    };
+
+    const actionA = async () => {
+      executionCount++;
+      winningPayload = payloadA;
+      await waitForBlockedAdvisoryLock();
+      return { status: 201, body: { winner: 'A', val: payloadA.val } };
+    };
+
+    const actionB = async () => {
+      executionCount++;
+      winningPayload = payloadB;
+      await waitForBlockedAdvisoryLock();
+      return { status: 201, body: { winner: 'B', val: payloadB.val } };
+    };
+
+    const pA = withIdempotency({
+      dbInstance: db,
+      workspaceId: testWorkspaceId,
+      key,
+      method: 'POST',
+      path: '/api/v1/concurrent-test',
+      body: payloadA,
+      action: actionA,
+    });
+
+    const pB = withIdempotency({
+      dbInstance: db,
+      workspaceId: testWorkspaceId,
+      key,
+      method: 'POST',
+      path: '/api/v1/concurrent-test',
+      body: payloadB,
+      action: actionB,
+    });
+
+    const results = await Promise.allSettled([pA, pB]);
+
+    // 1. Assert exactly one succeeded and one rejected
+    const fulfilled = results.filter((r) => r.status === 'fulfilled') as PromiseFulfilledResult<{
+      status: number;
+      body: { winner: string; val: number };
+      cached: boolean;
+    }>[];
+    const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+
+    // 2. Assert the losing request received IdempotencyMismatchError
+    expect(rejected[0]!.reason).toBeInstanceOf(IdempotencyMismatchError);
+
+    // 3. Assert the winning action executed exactly once
+    expect(executionCount).toBe(1);
+    expect(fulfilled[0]!.value.status).toBe(201);
+    expect(fulfilled[0]!.value.cached).toBe(false);
+
+    // 4. Assert exactly one completed idempotency record exists in the database
+    const rows = await db
+      .select()
+      .from(httpIdempotencyKeys)
+      .where(
+        and(eq(httpIdempotencyKeys.workspaceId, testWorkspaceId), eq(httpIdempotencyKeys.key, key)),
+      );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.responseStatus).toBe(201);
+    expect(rows[0]!.responseBody).toEqual(fulfilled[0]!.value.body);
+
+    // 5. Assert the successful result is replayable
+    const replayRes = await withIdempotency({
+      dbInstance: db,
+      workspaceId: testWorkspaceId,
+      key,
+      method: 'POST',
+      path: '/api/v1/concurrent-test',
+      body: winningPayload,
+      action: async () => {
+        throw new Error('Should not execute on replay');
+      },
+    });
+    expect(replayRes.status).toBe(201);
+    expect(replayRes.cached).toBe(true);
+    expect(replayRes.body).toEqual(fulfilled[0]!.value.body);
+
+    // 6. Assert replay with the losing payload continues to reject with IdempotencyMismatchError
+    const losingPayload = winningPayload === payloadA ? payloadB : payloadA;
+    await expect(
+      withIdempotency({
+        dbInstance: db,
+        workspaceId: testWorkspaceId,
+        key,
+        method: 'POST',
+        path: '/api/v1/concurrent-test',
+        body: losingPayload,
+        action: async () => {
+          throw new Error('Should not execute on replay mismatch');
+        },
+      }),
+    ).rejects.toThrow(IdempotencyMismatchError);
+
+    // 7. Cleanup test record
+    await db
+      .delete(httpIdempotencyKeys)
+      .where(
+        and(eq(httpIdempotencyKeys.workspaceId, testWorkspaceId), eq(httpIdempotencyKeys.key, key)),
+      );
+  });
 });
