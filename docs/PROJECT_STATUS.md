@@ -1,7 +1,7 @@
 # Project Status
 
 **Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-006 Profile and Devices API)
+**Updated by:** Google Antigravity (T-007 Blood Pressure and Glucose API)
 
 ## 1. Current phase
 
@@ -13,22 +13,21 @@
 - Task **T-005 (API Foundations)** is complete and accepted.
 
 **Milestone 2 — Core Data APIs (In Progress).**
-- Task **T-006 (Profile and devices API)** is complete:
-  - Profile preferences endpoints implemented: `GET /api/v1/profile` (returns current preferences and nullable `latest_version`), `PATCH /api/v1/profile` (updates mutable preferences, preserves omitted fields, strictly rejects unknown fields and version attributes).
-  - Profile versioning endpoints implemented: `GET /api/v1/profile/versions` (keyset pagination sorted `effective_from DESC, id DESC`), `POST /api/v1/profile/versions` (append-only, immutable history).
-  - Duplicate date policy enforced: duplicate `effective_from` submissions return `409 Conflict`. Concurrency protected via workspace transaction advisory locks `pg_advisory_xact_lock(hashtext(workspaceId))`.
-  - Historical version resolution helper `getProfileVersionInEffect` implemented and verified (earliest bound -> null, exact match, interval bounds, future projection).
-  - Devices endpoints implemented: `GET /api/v1/devices` (keyset pagination `created_at DESC, id DESC`), `POST /api/v1/devices` (validates kind against enum), `PATCH /api/v1/devices/{id}` (editable fields, retirement via `retired_at`).
-  - Strict workspace isolation: cross-workspace device updates return HTTP 404 Not Found to prevent identifier enumeration.
-  - Idempotent POST replay supported for profile versions and devices via `Idempotency-Key` header.
-  - OpenAPI 3.1.0 specification updated deterministically with all 7 operations and components, validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
-  - Comprehensive contract fixtures and automated tests added: 208 total tests passing across monorepo (89 contracts + 119 web), including 25 new integration tests for T-006 (14 profile + 11 devices).
-  - Next.js production build and TypeScript typechecking pass with 0 errors.
+- Task **T-006 (Profile and devices API)** is complete and accepted.
+- Task **T-007 (Blood pressure and glucose API)** is complete:
+  - Blood pressure endpoints implemented: PUT `/api/v1/blood-pressure-readings/{id}`, GET `/api/v1/blood-pressure-readings/{id}`, GET `/api/v1/blood-pressure-readings` (keyset pagination + date/session filters), PATCH `/api/v1/blood-pressure-readings/{id}` (`base_version` concurrency control), DELETE `/api/v1/blood-pressure-readings/{id}` (soft-delete 204 tombstone), and GET `/api/v1/blood-pressure-readings/summary` (aggregates by `day` or non-null `session`).
+  - Glucose endpoints implemented: PUT `/api/v1/glucose-readings/{id}`, GET `/api/v1/glucose-readings/{id}`, GET `/api/v1/glucose-readings` (keyset pagination + date/context filters), PATCH `/api/v1/glucose-readings/{id}` (`base_version`), DELETE `/api/v1/glucose-readings/{id}` (soft-delete 204 tombstone).
+  - Glucose canonical conversion logic: factor 18.0156 for mmol/L, 1.0 for mg/dL, 2-decimal half-up rounding (5.6 mmol/L -> 100.89 mg/dL satisfying 100.9 ±0.05 mg/dL acceptance criterion). Hard canonical bounds (10-1500 mg/dL).
+  - Soft warnings implemented for BP (FR-BP-3: systolic < 50 or > 300, diastolic < 30 or > 200, pulse > 250 bpm); glucose warnings always `[]`.
+  - Concurrency & Transactions: writes serialized under workspace advisory transaction locks `pg_advisory_xact_lock(hashtext(workspaceId))`. Identical PUT replay returns 200 OK without writing revisions or sync change log. Differing PUT returns 409 Conflict without overwriting. Soft-deleted PUT returns 409 Conflict. Missing/foreign ID returns 404 without leaking existence.
+  - Revisions recorded atomically on edit (`reason: 'user_correction'`). Sync changes recorded atomically (`op: 'upsert'` or `'delete'`).
+  - OpenAPI 3.1.0 registry updated with 7 new operations; validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
+  - Automated tests: 289 total tests passing across monorepo (121 contracts + 168 web), including 49 new integration tests for T-007 (27 BP + 22 glucose).
+  - Next.js production build, ESLint, Prettier, and TypeScript typechecking pass with 0 errors.
 
 ## 2. Reality check (what is NOT done)
 
-- Task T-004 coordinator review and formal acceptance.
-- Tasks T-005 through T-028 are not started.
+- Tasks T-008 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -79,7 +78,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | Milestone | Status | Details |
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
-| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 complete (208 tests passing, profile preferences & append-only versions, version resolution, devices CRUD & isolation, OpenAPI 3.1 updated)**. Ready for coordinator review. |
+| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 complete (289 tests passing, BP & Glucose API, PUT idempotency, PATCH concurrency, DELETE 204, BP summary, revisions & change-log, OpenAPI 3.1 updated)**. Ready for coordinator review. |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
@@ -96,5 +95,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Coordinator review and formal acceptance of **T-006 Profile and Devices API**.
-2. Upon approval, proceed to **T-007 Blood pressure and glucose API** (PUT/GET/PATCH/DELETE, session summary, glucose conversion, soft warnings, revisions on edit, and change-log entries).
+1. Coordinator review and formal acceptance of **T-007 Blood Pressure and Glucose API**.
+2. Upon approval, proceed to **T-008 Observations API**.

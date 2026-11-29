@@ -173,6 +173,7 @@ export function createRoute<
 
         const resHeaders = new Headers({
           [REQUEST_ID_HEADER]: requestId,
+          'Cache-Control': 'no-store',
         });
 
         if (idempotencyResult.cached) {
@@ -206,12 +207,16 @@ export function createRoute<
 
         if (result instanceof Response) {
           result.headers.set(REQUEST_ID_HEADER, requestId);
+          if (!result.headers.has('Cache-Control')) {
+            result.headers.set('Cache-Control', 'no-store');
+          }
           response = result;
         } else {
           const status = result.status ?? (result.data !== undefined ? 200 : 204);
           const isNoBodyStatus = status === 204 || status === 205 || status === 304;
           const resHeaders = new Headers({
             [REQUEST_ID_HEADER]: requestId,
+            'Cache-Control': 'no-store',
             ...(result.headers || {}),
           });
 
