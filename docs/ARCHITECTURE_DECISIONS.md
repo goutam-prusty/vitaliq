@@ -64,7 +64,7 @@ Edits create new versions with prior values in `revisions`; deletes are tombston
   - Better Auth (`better-auth@1.7.29`) integrated with Drizzle PostgreSQL adapter using plural table naming (`users`, `accounts`, `sessions`, `verifications`).
   - Strict owner-only registration enforced: once an owner exists in the database, registration is disabled server-side (`ALLOW_SIGNUP=false` and Better Auth `before` hook rejecting sign-up attempts).
   - Web authentication uses HttpOnly, SameSite=Lax, Secure session cookies with Origin validation.
-  - Native Android authentication uses OD-05 token architecture (short-lived HMAC-SHA256 access tokens, rotating refresh tokens with reuse detection, and server-side revocation) alongside Better Auth `bearer()` plugin.
+  - Native Android authentication uses OD-05 token architecture (short-lived HMAC-SHA256 access tokens, rotating refresh tokens with atomic conditional claim under concurrency and token family reuse detection, and server-side revocation) alongside Better Auth `bearer()` plugin.
   - Session revocation and password change endpoints revoke other sessions and associated Android refresh token families.
 - **Consequences**: No email service in MVP; password recovery is owner-operated CLI/database procedure.
 

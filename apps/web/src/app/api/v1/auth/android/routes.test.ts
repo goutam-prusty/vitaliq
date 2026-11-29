@@ -145,6 +145,59 @@ describe('Android Auth and Protected Route Handlers', () => {
     activeTokens = body;
   });
 
+  it('POST /api/v1/auth/android/refresh: exactly one concurrent request succeeds', async () => {
+    // 1. Get a fresh token pair
+    const tokenReq = new Request('http://localhost:3000/api/v1/auth/android/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'android-owner@vitaliq.test',
+        password: 'StrongAndroidOwnerPassword123!',
+      }),
+    });
+    const tokenRes = await tokenPost(tokenReq);
+    expect(tokenRes.status).toBe(200);
+    const tokenBody = await tokenRes.json();
+
+    // 2. Launch two concurrent refresh requests with the same refresh token
+    const createRefreshReq = () =>
+      new Request('http://localhost:3000/api/v1/auth/android/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          refresh_token: tokenBody.refresh_token,
+        }),
+      });
+
+    const [res1, res2] = await Promise.all([
+      refreshPost(createRefreshReq()),
+      refreshPost(createRefreshReq()),
+    ]);
+
+    const statuses = [res1.status, res2.status].sort();
+    expect(statuses).toEqual([200, 401]);
+
+    const successRes = res1.status === 200 ? res1 : res2;
+    const failureRes = res1.status === 401 ? res1 : res2;
+
+    const successBody = await successRes.json();
+    const failureBody = await failureRes.json();
+
+    expect(successBody.access_token).toBeDefined();
+    expect(successBody.refresh_token).toBeDefined();
+    expect(failureBody.status).toBe(401);
+    expect(failureBody.detail).toBe('Invalid, expired, or revoked refresh token.');
+
+    // 3. Winning replacement token can access protected route
+    const checkReq = new Request('http://localhost:3000/api/v1/protected-test', {
+      headers: {
+        Authorization: `Bearer ${successBody.access_token}`,
+      },
+    });
+    const checkRes = await protectedGet(checkReq);
+    expect(checkRes.status).toBe(200);
+  });
+
   it('POST /api/v1/auth/android/revoke: revokes token family', async () => {
     const req = new Request('http://localhost:3000/api/v1/auth/android/revoke', {
       method: 'POST',

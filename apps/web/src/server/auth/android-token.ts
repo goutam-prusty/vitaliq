@@ -170,8 +170,9 @@ export async function issueAndroidTokenPair(params: {
 }
 
 /**
- * Rotate an Android refresh token.
+ * Rotate an Android refresh token atomically.
  * Detects token reuse (OD-05): if a revoked token is used, invalidates the whole family!
+ * Concurrency protection: exactly one concurrent request claims the unrevoked row via conditional update.
  */
 export async function rotateAndroidRefreshToken(params: {
   refreshToken: string;
@@ -183,75 +184,89 @@ export async function rotateAndroidRefreshToken(params: {
   const tokenHash = hashAuditIdentifier(refreshToken);
   if (!tokenHash) return null;
 
-  const existing = await dbInstance
-    .select()
-    .from(androidRefreshTokens)
-    .where(eq(androidRefreshTokens.tokenHash, tokenHash))
-    .limit(1);
+  return await dbInstance.transaction(async (tx) => {
+    const existing = await tx
+      .select()
+      .from(androidRefreshTokens)
+      .where(eq(androidRefreshTokens.tokenHash, tokenHash))
+      .limit(1);
 
-  const row = existing[0];
-  if (!row) return null;
+    const row = existing[0];
+    if (!row) return null;
 
-  const now = new Date();
+    const now = new Date();
 
-  // Reuse detection: If token was already revoked, someone is replaying an old token!
-  // Invalidate the entire family immediately!
-  if (row.revokedAt) {
-    await dbInstance
+    // Reuse detection: If token was already revoked, someone is replaying an old token!
+    // Invalidate the entire family immediately!
+    if (row.revokedAt) {
+      await tx
+        .update(androidRefreshTokens)
+        .set({ revokedAt: now, updatedAt: now })
+        .where(eq(androidRefreshTokens.familyId, row.familyId));
+      return null;
+    }
+
+    // Expiry check
+    if (new Date(row.expiresAt) <= now) {
+      return null;
+    }
+
+    // Atomically claim the unrevoked token row (conditional update)
+    // Only the single request that transitions revoked_at from NULL to now receives a returned row.
+    const claimed = await tx
       .update(androidRefreshTokens)
       .set({ revokedAt: now, updatedAt: now })
-      .where(eq(androidRefreshTokens.familyId, row.familyId));
-    return null;
-  }
+      .where(
+        and(eq(androidRefreshTokens.id, row.id), sql`${androidRefreshTokens.revokedAt} IS NULL`),
+      )
+      .returning();
 
-  // Expiry check
-  if (new Date(row.expiresAt) <= now) {
-    return null;
-  }
+    const claimedRow = claimed[0];
+    if (!claimedRow) {
+      // The token was claimed by a concurrent request during this transaction.
+      // The losing request must not issue replacement credentials and must not
+      // revoke the family (since the winning request is legitimate).
+      return null;
+    }
 
-  // Invalidate the current token
-  await dbInstance
-    .update(androidRefreshTokens)
-    .set({ revokedAt: now, updatedAt: now })
-    .where(eq(androidRefreshTokens.id, row.id));
+    // Resolve user workspace
+    const member = await tx
+      .select({ workspaceId: workspaceMembers.workspaceId })
+      .from(workspaceMembers)
+      .where(eq(workspaceMembers.userId, claimedRow.userId))
+      .limit(1);
 
-  // Resolve user workspace
-  const member = await dbInstance
-    .select({ workspaceId: workspaceMembers.workspaceId })
-    .from(workspaceMembers)
-    .where(eq(workspaceMembers.userId, row.userId))
-    .limit(1);
+    if (!member[0]?.workspaceId) return null;
 
-  if (!member[0]?.workspaceId) return null;
+    // Issue new rotating refresh token in the same family
+    const newRawRefreshToken = generateRawRefreshToken();
+    const newTokenHash = hashAuditIdentifier(newRawRefreshToken);
+    if (!newTokenHash) return null;
 
-  // Issue new rotating refresh token in the same family
-  const newRawRefreshToken = generateRawRefreshToken();
-  const newTokenHash = hashAuditIdentifier(newRawRefreshToken);
-  if (!newTokenHash) return null;
+    const newRefreshExpiry = new Date(now.getTime() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
 
-  const newRefreshExpiry = new Date(now.getTime() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+    await tx.insert(androidRefreshTokens).values({
+      userId: claimedRow.userId,
+      familyId: claimedRow.familyId,
+      tokenHash: newTokenHash,
+      expiresAt: newRefreshExpiry,
+      userAgent: userAgent || claimedRow.userAgent,
+      ipAddress: ipAddress || claimedRow.ipAddress,
+    });
 
-  await dbInstance.insert(androidRefreshTokens).values({
-    userId: row.userId,
-    familyId: row.familyId,
-    tokenHash: newTokenHash,
-    expiresAt: newRefreshExpiry,
-    userAgent: userAgent || row.userAgent,
-    ipAddress: ipAddress || row.ipAddress,
+    const accessToken = signAndroidAccessToken({
+      sub: claimedRow.userId,
+      workspaceId: member[0].workspaceId,
+      familyId: claimedRow.familyId,
+    });
+
+    return {
+      accessToken,
+      refreshToken: newRawRefreshToken,
+      tokenType: 'Bearer',
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+    };
   });
-
-  const accessToken = signAndroidAccessToken({
-    sub: row.userId,
-    workspaceId: member[0].workspaceId,
-    familyId: row.familyId,
-  });
-
-  return {
-    accessToken,
-    refreshToken: newRawRefreshToken,
-    tokenType: 'Bearer',
-    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-  };
 }
 
 /**

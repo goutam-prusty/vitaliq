@@ -491,6 +491,55 @@ describe('T-004 Authentication Foundation and Owner Bootstrap Integration Tests'
 
     // Even the rotated access token is now rejected because the family was revoked!
     await expect(resolveAuthContext(rotatedReq, db)).rejects.toThrow(AuthenticationError);
+
+    // 9f. Atomic concurrent refresh-token rotation:
+    // When two concurrent refresh requests present the same valid refresh token,
+    // exactly one request succeeds in claiming the row and issuing replacement credentials,
+    // while the losing request is rejected (returns null) without revoking the replacement family.
+    const concurrentTokenPair = await issueAndroidTokenPair({
+      userId: bootstrappedOwner.userId,
+      workspaceId: bootstrappedOwner.workspaceId,
+      dbInstance: db,
+    });
+
+    const [raceResult1, raceResult2] = await Promise.all([
+      rotateAndroidRefreshToken({
+        refreshToken: concurrentTokenPair.refreshToken,
+        dbInstance: db,
+      }),
+      rotateAndroidRefreshToken({
+        refreshToken: concurrentTokenPair.refreshToken,
+        dbInstance: db,
+      }),
+    ]);
+
+    // Exactly one request must succeed, and the losing request must be rejected (null)
+    const successfulRotation = raceResult1 ?? raceResult2;
+    const failedRotation = raceResult1 === null ? raceResult1 : raceResult2;
+
+    expect(successfulRotation).not.toBeNull();
+    expect(failedRotation).toBeNull();
+    expect(successfulRotation!.accessToken).toBeDefined();
+    expect(successfulRotation!.refreshToken).not.toBe(concurrentTokenPair.refreshToken);
+
+    // The winning replacement token works on protected route (was not revoked by losing request)
+    const winningReq = new Request('http://localhost:3000/api/v1/protected-test', {
+      headers: new Headers({
+        Authorization: `Bearer ${successfulRotation!.accessToken}`,
+      }),
+    });
+    const winningContext = await resolveAuthContext(winningReq, db);
+    expect(winningContext.user.id).toBe(bootstrappedOwner.userId);
+
+    // The old token cannot be used again
+    const subsequentOldUse = await rotateAndroidRefreshToken({
+      refreshToken: concurrentTokenPair.refreshToken,
+      dbInstance: db,
+    });
+    expect(subsequentOldUse).toBeNull();
+
+    // Replaying the old token revokes the entire family!
+    await expect(resolveAuthContext(winningReq, db)).rejects.toThrow(AuthenticationError);
   });
 
   // --- Acceptance Criterion 10 ---

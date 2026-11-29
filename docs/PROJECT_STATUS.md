@@ -14,11 +14,11 @@
   - Auth schema migration `0001_chunky_harpoon.sql` generated, committed, and applied to the Neon `dev` branch (`vitaliq-dev`).
   - Owner bootstrap CLI (`pnpm bootstrap:owner`) implemented and verified against Neon `dev`: creates owner identity, primary workspace, owner membership, 8 default data sources, and default profile transactionally; safely halts and refuses duplicate creation on re-run.
   - Workspace guard (`resolveAuthContext`) resolves `session → user → workspace → membership` strictly from authenticated server-side context; enforces cross-workspace resource 404 isolation.
-  - Android bearer authentication (OD-05) implemented: short-lived HMAC-SHA256 signed access tokens (15m), rotating refresh tokens with token family reuse detection (30d), and server-side revocation on session revoke and password change.
+  - Android bearer authentication (OD-05) implemented: short-lived HMAC-SHA256 signed access tokens (15m), atomic conditional rotating refresh tokens with concurrent race protection and token family reuse detection (30d), and server-side revocation on session revoke and password change.
   - PostgreSQL-backed rate limiting (OD-10) implemented: enforces 5 requests/min per IP and 10 requests/hour per account on sign-in, returning HTTP 429, RFC 9457 problem details, and `Retry-After` header.
   - Security audit events recorded to `audit_log` on `sign_in`, `sign_out`, `password_change`, and `session_revoke` with SHA-256 hashed IP and User-Agent, with sensitive payload redaction.
   - Session listing and revocation endpoints (`GET /api/v1/me/sessions`, `POST /api/v1/me/sessions/revoke`) and password change endpoint with session revocation (`POST /api/v1/me/password`).
-  - 125 automated tests passing across the monorepo (69 contracts + 56 web), including real-PostgreSQL integration tests covering all 12 acceptance criteria.
+  - 126 automated tests passing across the monorepo (69 contracts + 57 web), including atomic refresh-token rotation concurrency tests and real-PostgreSQL integration tests covering all 12 acceptance criteria.
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
@@ -78,7 +78,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 complete (125 tests passing, real-PostgreSQL verified, Neon dev branch migrated and bootstrapped)**. Awaiting coordinator review for T-004. T-005 next. |
+| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 complete (126 tests passing, real-PostgreSQL verified, atomic refresh rotation concurrency protected, Neon dev branch migrated and bootstrapped)**. Awaiting coordinator review for T-004. T-005 next. |
 | M2 Core data APIs (T-006–T-009) | Not started | |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
