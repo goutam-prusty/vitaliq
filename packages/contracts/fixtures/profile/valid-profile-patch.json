@@ -1,0 +1,9 @@
+{
+  "timezone": "UTC",
+  "display_glucose_unit": "mmol_l",
+  "dietary_preferences": ["vegan"],
+  "goals": {
+    "steps_daily": 12000,
+    "sleep_hours_daily": 7.5
+  }
+}

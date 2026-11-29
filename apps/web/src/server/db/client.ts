@@ -52,4 +52,8 @@ export const db = new Proxy({} as AppDatabase, {
     }
     return value;
   },
+  has(_target, prop) {
+    const instance = getDb();
+    return prop in instance;
+  },
 });

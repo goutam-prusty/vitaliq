@@ -1,0 +1,7 @@
+{
+  "kind": "bp_monitor",
+  "manufacturer": "Omron",
+  "model": "Evolv BP7000",
+  "serial_hint": "***5678",
+  "notes": "Primary blood pressure monitor"
+}

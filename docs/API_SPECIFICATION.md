@@ -110,15 +110,16 @@ Sign-in: 5/min/IP and 10/hour/account. Import validate: 20/hour. General authent
 | GET/POST/PATCH | `/devices`, `/devices/{id}` | owner-managed device list |
 
 ### 6.2 Blood pressure
-| Method | Path |
-|---|---|
-| GET | `/blood-pressure-readings` (filters: `from`,`to`,`session_id`) |
-| PUT | `/blood-pressure-readings/{id}` (create/idempotent upsert with client UUID) |
-| PATCH | `/blood-pressure-readings/{id}` (`base_version`) |
-| DELETE | `/blood-pressure-readings/{id}` (soft) |
-| GET | `/blood-pressure-readings/summary?from&to&group=day|session` (computed averages) |
+| Method | Path | Description |
+|---|---|---|
+| GET | `/blood-pressure-readings` | Collection with keyset pagination (`limit`, `cursor`) and filters (`from`, `to`, `session_id`) |
+| GET | `/blood-pressure-readings/{id}` | Read active reading by UUID |
+| PUT | `/blood-pressure-readings/{id}` | Create (`201`) or idempotent replay (`200`). Differing payload returns `409 Conflict`. Soft-deleted returns `409`. Foreign ID returns `404`. |
+| PATCH | `/blood-pressure-readings/{id}` | Update mutable fields requiring `base_version`. Stale version returns `409 Conflict`. Snapshots revision and appends sync change log. |
+| DELETE | `/blood-pressure-readings/{id}` | Soft delete returning `204 No Content`. Sets `deleted_at`, increments version, appends delete sync change log. Repeated DELETE is idempotent `204`. |
+| GET | `/blood-pressure-readings/summary?from&to&group=day\|session` | Computed averages across date range (`from` inclusive, `to` exclusive). `group=day` aggregates by `local_date`; `group=session` aggregates by non-null `session_id`. |
 
-Example create:
+Example create / idempotent PUT:
 ```json
 PUT /api/v1/blood-pressure-readings/0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001
 {
@@ -137,23 +138,89 @@ PUT /api/v1/blood-pressure-readings/0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001
   "notes": "after breakfast"
 }
 ```
-Response `201` (or `200` on replay): the stored object adding `version`, `source`, `created_at`, `warnings`.
+Response `201 Created` (or `200 OK` on identical replay):
+```json
+{
+  "id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001",
+  "version": 1,
+  "systolic_mmhg": 128,
+  "diastolic_mmhg": 82,
+  "pulse_bpm": 71,
+  "map_mmhg": 97.33,
+  "pulse_pressure_mmhg": 46,
+  "arm": "left",
+  "body_position": "sitting",
+  "session_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0100",
+  "session_index": 1,
+  "is_manual": true,
+  "measured_at": "2026-11-28T02:35:00.000Z",
+  "tz_offset_minutes": 330,
+  "tz_id": "Asia/Kolkata",
+  "local_date": "2026-11-28",
+  "status": "active",
+  "source": { "id": "...", "kind": "manual_entry", "name": "Manual Entry" },
+  "device": { "id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099", "manufacturer": "Omron", "model": "Evolv" },
+  "warnings": [],
+  "notes": "after breakfast",
+  "created_at": "2026-11-28T02:36:00.000Z",
+  "updated_at": "2026-11-28T02:36:00.000Z"
+}
+```
+
+Soft Warnings (FR-BP-3):
+Non-blocking validation warnings returned in `warnings: string[]`:
+- Systolic below 50 mmHg or above 300 mmHg.
+- Diastolic below 30 mmHg or above 200 mmHg.
+- Pulse above 250 bpm.
 
 ### 6.3 Glucose
-Same pattern at `/glucose-readings`. Create body: `original_value`, `original_unit`, `measured_at`, tz fields, `context`, `minutes_after_meal?`, `device_id?`, `notes?`. Server computes `value_mg_dl` and `conversion_factor`; client-supplied canonical value, if any, must match within 0.05 mg/dL or be rejected.
+| Method | Path | Description |
+|---|---|---|
+| GET | `/glucose-readings` | Collection with keyset pagination (`limit`, `cursor`) and filters (`from`, `to`, `context`) |
+| GET | `/glucose-readings/{id}` | Read active reading by UUID |
+| PUT | `/glucose-readings/{id}` | Create (`201`) or idempotent replay (`200`). Differing payload returns `409 Conflict`. Soft-deleted returns `409`. Foreign ID returns `404`. |
+| PATCH | `/glucose-readings/{id}` | Update mutable fields requiring `base_version`. Recomputes `value_mg_dl`. Snapshots revision and appends sync change log. |
+| DELETE | `/glucose-readings/{id}` | Soft delete returning `204 No Content`. Sets `deleted_at`, increments version, appends delete sync change log. Repeated DELETE is idempotent `204`. |
 
-### 6.4 Observations (steps, HR, SpO2, …)
+Create / idempotent PUT body: `original_value`, `original_unit` (`mg_dl` | `mmol_l`), `measured_at`, `tz_offset_minutes`, `tz_id`, `local_date`, `context` (`fasting` | `before_meal` | `after_meal` | `random` | `bedtime` | `other`), `minutes_after_meal?` (permitted only when `context === 'after_meal'`), `value_mg_dl?`, `device_id?`, `notes?`.
+
+Canonical Conversion and Hard Sanity:
+- Conversion factor: `18.0156` for `original_unit: 'mmol_l'`, `1.0` for `'mg_dl'`.
+- Canonical value stored at 2 decimal places (standard half-up rounding). Example: `5.6 mmol/l` converts to `100.89 mg/dL` (satisfying `100.9 ±0.05 mg/dL`).
+- Client-supplied `value_mg_dl`, if present, must match server conversion within `0.05 mg/dL` or return `422 Unprocessable Entity`.
+- Hard canonical sanity bounds: `10 <= value_mg_dl <= 1500`. Values outside this range are rejected with `422 Unprocessable Entity`.
+- `warnings`: always `[]` (no unapproved speculative clinical warning thresholds).
+
+### 6.4 Observations and Metric Catalogue
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/observations?metric=steps&from&to&group=day` | `group` ∈ `none|hour|day|week|month` aggregated by metric's aggregation rule; missing buckets are **absent**, not zero |
-| POST | `/observations/batch` | up to 500 items; used mainly via sync push |
-| GET | `/metrics` | metric catalogue |
+| GET | `/metrics` | Seeded global metric catalogue returning `data: [{ code, canonical_unit, kind, min_plausible, max_plausible, aggregation }]`. Workspace-independent. |
+| POST | `/observations/batch` | Ingest up to 500 observation items. Deterministic dedupe key construction: `{source}:{data_origin}:{external_id}` when external ID exists, else SHA-256 (`h1:` prefix). Concurrency-safe deduplication via unique partial index `(workspace_id, dedupe_key)`. Returns `{ inserted_count, duplicate_count, results: [{ id, dedupe_key, status: 'applied' \| 'duplicate' }] }`. |
+| GET | `/observations?metric={code}&from&to&group={interval}` | Query observations. Default `group=none` returns raw observations with keyset pagination (`data: [...]`, `page: { next_cursor, has_more }`). `group` ∈ `hour\|day\|week\|month` aggregates using metric rule (`sum`, `avg`, or `latest`) returning `{ metric, unit, aggregation, group, data: [{ bucket, value, count }] }`. Missing buckets are **absent**, never zero-filled. |
 
 ### 6.5 Body composition
-`/body-composition-measurements` (GET list, PUT by id, DELETE). Body includes `values: [{metric_code, value, unit}]`, `is_estimate`, `algorithm_id`, `algorithm_version`, `protocol_version`, `input_snapshot`, `device_id`, `method`.
+`/body-composition-measurements` (GET list, PUT by id, GET by id, DELETE by id):
+- Supported body composition metrics (10 codes): `weight_kg` (kg), `bmi` (kg_m2), `body_fat_pct` (percent), `muscle_mass_kg` (kg), `skeletal_muscle_pct` (percent), `body_water_pct` (percent), `bone_mass_kg` (kg), `visceral_fat_level` (level), `bmr_kcal` (kcal), `protein_pct` (percent).
+- Keyset-paginated collection (`GET /body-composition-measurements`) with filters: `method`, `is_estimate`, `from`, `to`, `cursor`, `limit`.
+- PUT by ID create/replay semantics: identical payload returns `200 OK` (replay); differing payload on existing active ID returns `409 Conflict`.
+- When `method = bia_scale`, algorithm metadata (`algorithm_id`, `algorithm_version`, `protocol_version`) and non-empty `input_snapshot` are strictly required (returns 422 if omitted). For `method = manual` or `imported`, snapshot is optional and algorithm fields are nullable.
+- DELETE by ID soft-deletes the record (`deleted_at` timestamp set, status preserved) and appends a tombstone entry to `sync_changes` (`op = delete`).
 
 ### 6.6 Sleep and exercise
-`/sleep-sessions` (with embedded `stages[]`), `/exercise-sessions` — GET list/PUT/DELETE, written mostly by sync.
+#### Sleep sessions (`/sleep-sessions`)
+- GET collection with keyset pagination (`limit`, `cursor`, `page: { next_cursor, has_more }`) and filters: `from`, `to`, `local_date`.
+- PUT by ID for create/replay semantics. Requires `start_at`, `end_at` (`end_at > start_at`), `tz_offset_minutes`, `tz_id`, `local_date` (wake-up calendar date `(end_at + tz_offset_minutes)::date`), `total_sleep_minutes`, `awake_minutes`, optional `sleep_score` (0-100), and optional embedded `stages: [{ stage, start_at, end_at }]`.
+- Stages validation: stage enum ∈ `awake|light|deep|rem|unknown`, stage `end_at > start_at`, and stages must lie within parent session boundaries (`start_at >= session.start_at`, `end_at <= session.end_at`).
+- Atomic transactions: parent session and embedded stages are written or rolled back together.
+- GET by ID returns full session representation with embedded stages sorted deterministically by `start_at ASC`.
+- DELETE by ID performs soft delete returning `204 No Content` and records tombstone sync change.
+
+#### Exercise sessions (`/exercise-sessions`)
+- GET collection with keyset pagination and filters: `exercise_type`, `from`, `to`, `cursor`, `limit`.
+- PUT by ID for create/replay semantics. Requires `exercise_type`, `start_at`, `end_at` (`end_at >= start_at`), `tz_offset_minutes`, `tz_id`, `local_date`, `duration_seconds`.
+- Null-preservation: nullable metrics (`active_energy_kcal`, `distance_m`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`) remain `null` when not tracked; null values are **never** converted to zero.
+- Replay: identical payload returns `200 OK`; differing payload returns `409 Conflict`.
+- DELETE by ID performs soft delete returning `204 No Content` and records tombstone sync change.
 
 ### 6.7 Nutrition
 | Method | Path | Notes |

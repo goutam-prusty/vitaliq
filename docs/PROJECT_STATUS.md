@@ -1,36 +1,35 @@
 # Project Status
 
 **Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-005 API Foundations)
+**Updated by:** Google Antigravity (T-008 Observations and Body Composition API)
 
 ## 1. Current phase
 
-**Milestone 1 — Foundation (Completed).**
+**Milestone 1 — Foundation (Completed & Accepted).**
 - Task **T-001 (Repository and tooling)** is complete and accepted.
-- Task **T-002 (Contracts package and OpenAPI generation)** is complete and accepted (all contracts, time validation, OpenAPI 3.1 generation, and ADR-016 recorded).
-- Task **T-003 (Database foundation and core schema)** is complete and accepted (all 21 M2 tables, constraints, seeds, and initial migration `0000_flimsy_siren.sql`).
-- Task **T-004 (Authentication foundation and owner bootstrap)** is complete and accepted (Better Auth integration, owner bootstrap CLI, workspace guard, rate limiting, audit logging, atomic Android token rotation with race protection).
-- Task **T-005 (API Foundations)** implementation is complete:
-  - Additive schema `http_idempotency_keys` table and migration `0002_loose_abomination.sql` created, committed, and applied to the Neon `dev` branch (`vitaliq-dev`) and local test container (ADR-017).
-  - RFC 9457 Problem Details mapper (`toProblemResponse`) supporting HTTP 400, 401, 403, 404, 409, 413, 422 (validation & idempotency-mismatch), 426, 429, and sanitized 500.
-  - Request ID helper (`resolveRequestId`) validating and generating `x-request-id` headers.
-  - Strict Zod parsing helpers (`parseJsonBody`, `parseQueryParams`, `parsePathParams`) with field error mapping.
-  - Structured logger (`logger`) with metadata allow-list and automated redaction of sensitive credentials, health values, and payloads.
-  - Keyset cursor pagination helper (`buildPaginatedResponse`, `buildKeysetCondition`, `encodeCursor`, `decodeCursor`) with opaque base64url tuples.
-  - Transactional change-log append helper (`appendChangeLog`) with per-workspace PostgreSQL advisory lock `pg_advisory_xact_lock(hashtext(workspaceId))` ensuring commit-order sequencing without cross-workspace contention (ADR-006).
-  - Non-sync HTTP idempotency helper (`withIdempotency`) coordinating `http_idempotency_keys` and transaction advisory locks `pg_advisory_xact_lock(hashtext(workspaceId), hashtext(key))` with replay of cached status/body and 30-day retention (ADR-017).
-  - Shared route wrapper (`createRoute`) enforcing the complete request lifecycle (request ID -> server-side auth/workspace -> Zod parsing -> idempotency -> service -> response mapping -> error mapping & logging).
-  - 163 automated tests passing across the monorepo (69 contracts + 94 web), including 37 new tests for T-005 (22 unit + 4 change-log concurrency + 11 idempotency & route wrapper integration, covering 204 fresh/replay and concurrent mismatch race conditions).
-- Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
-- Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
-- OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
-- Synthetic JSON fixtures authored and verified against schemas.
-- CI pipeline in GitHub Actions enforces TypeScript typechecking, linting, formatting, Vitest test suites, production Next.js build, Gitleaks secret scanning, OpenAPI freshness via Git status check, and OpenAPI 3.1 validation via Redocly.
+- Task **T-002 (Contracts package and OpenAPI generation)** is complete and accepted.
+- Task **T-003 (Database foundation and core schema)** is complete and accepted.
+- Task **T-004 (Authentication foundation and owner bootstrap)** is complete and accepted.
+- Task **T-005 (API Foundations)** is complete and accepted.
+
+**Milestone 2 — Core Data APIs (In Progress).**
+- Task **T-006 (Profile and devices API)** is complete and accepted.
+- Task **T-007 (Blood pressure and glucose API)** is complete and accepted in coordinator history.
+- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is complete on branch `feat/t-008-observations-body-composition-api`:
+  - Metric catalogue API (`GET /api/v1/metrics`) returning seeded global metric catalogue with metadata (`code`, `canonical_unit`, `kind`, `min_plausible`, `max_plausible`, `aggregation`). Workspace-independent.
+  - Observations batch ingestion (`POST /api/v1/observations/batch`) accepting up to 500 items with deterministic deduplication key construction per `DATABASE_DESIGN.md` §7: `{source}:{data_origin}:{external_id}` when external ID exists, otherwise SHA-256 truncated to 32 hex chars with `h1:` prefix. Concurrency-safe deduplication via partial unique index `(workspace_id, dedupe_key)`; duplicates return `status: 'duplicate'` without creating a second row or overwriting existing observations.
+  - Observations query & aggregation (`GET /api/v1/observations`): `group=none` supports keyset pagination; `group=hour|day|week|month` aggregates using metric rule (`sum`, `avg`, `latest`). Missing buckets remain absent, never zero-filled; null-versus-zero semantics preserved.
+  - Body composition API (`/api/v1/body-composition-measurements`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete (204). Supports 10 documented metrics (`weight_kg`, `bmi`, `body_fat_pct`, `muscle_mass_kg`, `skeletal_muscle_pct`, `body_water_pct`, `bone_mass_kg`, `visceral_fat_level`, `bmr_kcal`, `protein_pct`). When `method=bia_scale`, strictly validates `algorithm_id`, `algorithm_version`, `protocol_version`, and non-empty `input_snapshot`. Preserves immutable input snapshot in PostgreSQL.
+  - Sleep sessions API (`/api/v1/sleep-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Validates embedded hypnogram `stages[]` (`awake`, `light`, `deep`, `rem`, `unknown`) within parent session boundaries. Atomically writes parent and stages in transaction. Sets `local_date` to wake-up date `(end_at + tz_offset_minutes)::date`.
+  - Exercise sessions API (`/api/v1/exercise-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Preserves nullable metrics (`active_energy_kcal`, `distance_m`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`) as `null` without zero-filling.
+  - Unresolved Owner Decision OD-11 respected: generic observation API implemented without hard-coding speculative retention window or heart-rate downsampling policies.
+  - OpenAPI 3.1.0 registry updated with 15 new operations (Operations 17–31); validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
+  - Automated tests: 374 total tests passing across monorepo (153 contracts + 221 web), including 53 new integration tests for T-008 (5 metrics, 13 observations, 12 body composition, 11 sleep, 12 exercise).
+  - Next.js production build, ESLint, Prettier, and TypeScript typechecking pass with 0 errors.
 
 ## 2. Reality check (what is NOT done)
 
-- Task T-004 coordinator review and formal acceptance.
-- Tasks T-005 through T-028 are not started.
+- Tasks T-009 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -80,8 +79,8 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 complete (163 tests passing, real-PostgreSQL verified, change-log sequence ordering, http_idempotency_keys, RFC 9457 error mapping, 204 fresh/replay verified, concurrent mismatch verified, Neon dev branch migrated)**. Ready for coordinator review. |
-| M2 Core data APIs (T-006–T-009) | Next | T-006 Observation Read and Write Endpoints |
+| **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
+| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 accepted**; **T-008 complete (374 tests passing, metric catalogue, observations batch deduplication & aggregation, body composition with BIA validation, sleep sessions with embedded stages, exercise sessions preserving nulls, OpenAPI 3.1 updated)**. Ready for coordinator review. |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
@@ -98,5 +97,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Coordinator review and formal acceptance of **T-005 API Foundations**.
-2. Upon approval, proceed to **T-006 Observation Read and Write Endpoints** (Observation service layer, GET list with keyset cursor pagination, GET by ID, PUT by ID idempotent upsert, soft-delete, canonical unit conversions, and sync change-log integration).
+1. Coordinator review and formal acceptance of **T-008 Observations and Body Composition API**.
+2. Upon approval, proceed to **T-009 Sync Engine**.
