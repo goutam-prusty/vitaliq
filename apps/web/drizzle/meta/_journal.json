@@ -15,6 +15,13 @@
       "when": 1795917842478,
       "tag": "0001_chunky_harpoon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795921635538,
+      "tag": "0002_loose_abomination",
+      "breakpoints": true
     }
   ]
 }

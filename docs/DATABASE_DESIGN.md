@@ -34,7 +34,7 @@ accounts/sessions/verifications (Better Auth)
                                           ├─ recipes (P2) ─ recipe_ingredients
                                           ├─ meal_logs ─ meal_log_items
                                           ├─ lab_import_batches ─ lab_reports ─ lab_results
-                                          ├─ sync_clients, sync_changes, idempotency_keys
+                                          ├─ sync_clients, sync_changes, idempotency_keys, http_idempotency_keys
                                           ├─ source_sync_state
                                           └─ audit_log
 nutrient_definitions, metric_definitions, loinc_codes (global reference)
@@ -168,7 +168,8 @@ Check: at least one of `value_numeric` / `value_text` non-null.
 |---|---|
 | `sync_clients` | `id` (client-generated uuid), `workspace_id`, `platform` (`android`,`web`), `label`, `app_version`, `last_seen_at`, `last_push_at`, `last_pull_cursor bigint`. |
 | `sync_changes` | `seq bigserial PK`, `workspace_id`, `entity_type`, `entity_id`, `op` (`upsert`,`delete`), `entity_version int`, `changed_at`, `origin_client_id`. Appended in the same transaction as the entity write. Index `(workspace_id, seq)`. |
-| `idempotency_keys` | `workspace_id`, `client_id`, `client_op_id uuid`, `request_hash`, `response_status`, `response_body jsonb` (small), `created_at`; PK `(workspace_id, client_id, client_op_id)`; retained ≥ 30 days (OD-13). |
+| `idempotency_keys` | `workspace_id`, `client_id`, `client_op_id uuid`, `request_hash`, `response_status`, `response_body jsonb` (small), `created_at`; PK `(workspace_id, client_id, client_op_id)`; retained ≥ 30 days (OD-13). Strictly for sync operations. |
+| `http_idempotency_keys` | `workspace_id uuid`, `key text`, `request_hash text`, `response_status smallint`, `response_body jsonb`, `created_at timestamptz`, `expires_at timestamptz`. PK `(workspace_id, key)`. FK `workspace_id` → `workspaces.id` (`ON DELETE CASCADE`). B-tree index on `expires_at`. CHECK constraint `http_idempotency_keys_state_check` enforcing consistent in-progress or completed states. Retained 30 days. Dedicated to non-sync HTTP creation endpoints (ADR-017). |
 | `source_sync_state` | `workspace_id`, `client_id`, `source` (`samsung_health`,`health_connect`), `data_type`, `permission_state`, `change_token` (opaque text, device-local truth but mirrored for diagnostics), `last_success_at`, `last_error_code`, `last_error_at`, `coverage_start`, `coverage_end`. |
 | `audit_log` | `id`, `workspace_id`, `actor_user_id`, `action` (`sign_in`,`sign_out`,`export`,`purge`,`import_commit`,`password_change`,`session_revoke`,`record_delete_bulk`), `target_type`, `target_id`, `ip_hash`, `user_agent_hash`, `at`, `metadata jsonb` (no health values). |
 

@@ -140,6 +140,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
       'source_sync_state',
       'audit_log',
       'revisions',
+      'http_idempotency_keys',
     ];
 
     for (const expected of expectedTables) {
@@ -175,6 +176,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
     expect(checkNames).toContain('revisions_reason_enum');
     expect(checkNames).toContain('metric_definitions_kind_enum');
     expect(checkNames).toContain('metric_definitions_aggregation_enum');
+    expect(checkNames).toContain('http_idempotency_keys_state_check');
   });
 
   it('3. rejects blood pressure readings with systolic <= diastolic and sanity violations', async () => {
@@ -1001,7 +1003,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
         "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
       );
       assertDefined(res.rows[0]);
-      expect(Number(res.rows[0].count)).toBe(27);
+      expect(Number(res.rows[0].count)).toBe(28);
       await tempPool.end();
     } finally {
       const cleanupClient = new pg.Client({

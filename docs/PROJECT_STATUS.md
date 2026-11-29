@@ -1,24 +1,26 @@
 # Project Status
 
 **Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-004 Authentication Foundation and Owner Bootstrap)
+**Updated by:** Google Antigravity (T-005 API Foundations)
 
 ## 1. Current phase
 
-**Milestone 1 — Foundation (In Progress).**
+**Milestone 1 — Foundation (Completed).**
 - Task **T-001 (Repository and tooling)** is complete and accepted.
 - Task **T-002 (Contracts package and OpenAPI generation)** is complete and accepted (all contracts, time validation, OpenAPI 3.1 generation, and ADR-016 recorded).
 - Task **T-003 (Database foundation and core schema)** is complete and accepted (all 21 M2 tables, constraints, seeds, and initial migration `0000_flimsy_siren.sql`).
-- Task **T-004 (Authentication foundation and owner bootstrap)** implementation is complete:
-  - Better Auth `1.7.29` integrated with Next.js App Router (`/api/auth/[...all]`) and Drizzle PostgreSQL adapter with plural tables (`users`, `accounts`, `sessions`, `verifications`).
-  - Auth schema migration `0001_chunky_harpoon.sql` generated, committed, and applied to the Neon `dev` branch (`vitaliq-dev`).
-  - Owner bootstrap CLI (`pnpm bootstrap:owner`) implemented and verified against Neon `dev`: creates owner identity, primary workspace, owner membership, 8 default data sources, and default profile transactionally; safely halts and refuses duplicate creation on re-run.
-  - Workspace guard (`resolveAuthContext`) resolves `session → user → workspace → membership` strictly from authenticated server-side context; enforces cross-workspace resource 404 isolation.
-  - Android bearer authentication (OD-05) implemented: short-lived HMAC-SHA256 signed access tokens (15m), atomic conditional rotating refresh tokens with concurrent race protection and token family reuse detection (30d), and server-side revocation on session revoke and password change.
-  - PostgreSQL-backed rate limiting (OD-10) implemented: enforces 5 requests/min per IP and 10 requests/hour per account on sign-in, returning HTTP 429, RFC 9457 problem details, and `Retry-After` header.
-  - Security audit events recorded to `audit_log` on `sign_in`, `sign_out`, `password_change`, and `session_revoke` with SHA-256 hashed IP and User-Agent, with sensitive payload redaction.
-  - Session listing and revocation endpoints (`GET /api/v1/me/sessions`, `POST /api/v1/me/sessions/revoke`) and password change endpoint with session revocation (`POST /api/v1/me/password`).
-  - 126 automated tests passing across the monorepo (69 contracts + 57 web), including atomic refresh-token rotation concurrency tests and real-PostgreSQL integration tests covering all 12 acceptance criteria.
+- Task **T-004 (Authentication foundation and owner bootstrap)** is complete and accepted (Better Auth integration, owner bootstrap CLI, workspace guard, rate limiting, audit logging, atomic Android token rotation with race protection).
+- Task **T-005 (API Foundations)** implementation is complete:
+  - Additive schema `http_idempotency_keys` table and migration `0002_loose_abomination.sql` created, committed, and applied to the Neon `dev` branch (`vitaliq-dev`) and local test container (ADR-017).
+  - RFC 9457 Problem Details mapper (`toProblemResponse`) supporting HTTP 400, 401, 403, 404, 409, 413, 422 (validation & idempotency-mismatch), 426, 429, and sanitized 500.
+  - Request ID helper (`resolveRequestId`) validating and generating `x-request-id` headers.
+  - Strict Zod parsing helpers (`parseJsonBody`, `parseQueryParams`, `parsePathParams`) with field error mapping.
+  - Structured logger (`logger`) with metadata allow-list and automated redaction of sensitive credentials, health values, and payloads.
+  - Keyset cursor pagination helper (`buildPaginatedResponse`, `buildKeysetCondition`, `encodeCursor`, `decodeCursor`) with opaque base64url tuples.
+  - Transactional change-log append helper (`appendChangeLog`) with per-workspace PostgreSQL advisory lock `pg_advisory_xact_lock(hashtext(workspaceId))` ensuring commit-order sequencing without cross-workspace contention (ADR-006).
+  - Non-sync HTTP idempotency helper (`withIdempotency`) coordinating `http_idempotency_keys` and transaction advisory locks `pg_advisory_xact_lock(hashtext(workspaceId), hashtext(key))` with replay of cached status/body and 30-day retention (ADR-017).
+  - Shared route wrapper (`createRoute`) enforcing the complete request lifecycle (request ID -> server-side auth/workspace -> Zod parsing -> idempotency -> service -> response mapping -> error mapping & logging).
+  - 160 automated tests passing across the monorepo (69 contracts + 91 web), including 34 new tests for T-005 (22 unit + 4 change-log concurrency + 8 idempotency & route wrapper integration).
 - Monorepo skeleton initialized with pnpm workspaces (`apps/web`, `packages/contracts`, reserved `apps/android`).
 - Shared contracts package (`packages/contracts`) established with Zod schemas as the single source of truth for primitives, time/local_date consistency validation, RFC 9457 problem details, pagination, and domain contracts for Blood Pressure and Glucose.
 - OpenAPI 3.1.0 specification generated deterministically at `packages/contracts/openapi.json` and validated cleanly with `@redocly/cli`.
@@ -78,8 +80,8 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 
 | Milestone | Status | Details |
 |---|---|---|
-| **M1 Foundation (T-001–T-005)** | **In Progress** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 complete (126 tests passing, real-PostgreSQL verified, atomic refresh rotation concurrency protected, Neon dev branch migrated and bootstrapped)**. Awaiting coordinator review for T-004. T-005 next. |
-| M2 Core data APIs (T-006–T-009) | Not started | |
+| **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 complete (160 tests passing, real-PostgreSQL verified, change-log sequence ordering, http_idempotency_keys, RFC 9457 error mapping, Neon dev branch migrated)**. Ready for coordinator review. |
+| M2 Core data APIs (T-006–T-009) | Next | T-006 Observation Read and Write Endpoints |
 | M3 Web MVP (T-010–T-012) | Not started | |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
@@ -96,5 +98,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Coordinator review and formal acceptance of **T-004 Authentication Foundation and Owner Bootstrap**.
-2. Upon approval, proceed to **T-005 Core API foundation and middleware** (RFC 9457 problem details response helpers, request ID tracing, logging middleware, CORS, and unified API error handling).
+1. Coordinator review and formal acceptance of **T-005 API Foundations**.
+2. Upon approval, proceed to **T-006 Observation Read and Write Endpoints** (Observation service layer, GET list with keyset cursor pagination, GET by ID, PUT by ID idempotent upsert, soft-delete, canonical unit conversions, and sync change-log integration).

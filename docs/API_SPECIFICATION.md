@@ -68,8 +68,14 @@ Problem types: `validation-error` 422, `unauthenticated` 401, `forbidden` 403, `
 Zod at the edge; unknown fields rejected (`strict`) on writes. Hard bounds (DB) are wider than soft warnings; soft warnings are returned as `warnings[]` in 2xx responses (not errors).
 
 ### 5.6 Idempotency
-- Sync writes: each operation carries `client_op_id` (UUIDv7) — see §9.
-- Non-sync POSTs that create things (e.g. `/lab-imports`, `/exports`): optional `Idempotency-Key` header; same key + same body returns the original response; same key + different body → `422 idempotency-mismatch`. Keys stored ≥ 30 days.
+- Sync writes: each operation carries `client_op_id` (UUIDv7) tracked in the sync `idempotency_keys` table — see §9.
+- Non-sync POSTs that create things (e.g. `/lab-imports`, `/exports`): optional `Idempotency-Key` header (string up to 255 characters). Handled via the dedicated `http_idempotency_keys` table and transactional advisory locks `pg_advisory_xact_lock(hashtext(workspace_id), hashtext(key))` (ADR-017):
+  - Workspace scoping is derived strictly from server-side authentication context (`resolveAuthContext`); client-supplied workspace identifiers are never trusted.
+  - Same key + same body replays the original cached HTTP status and response body with header `X-Idempotent-Replay: true`.
+  - Same key + different body (or method/path) returns RFC 9457 `422 idempotency-mismatch`.
+  - Concurrent requests presenting the same key are serialized by the advisory lock within a transaction so exactly one request executes creation and others replay the cached response.
+  - Transaction rollback on service errors removes in-flight uncommitted keys, allowing clean retries.
+  - Keys are retained for 30 days (`expires_at`); expired keys may be reused as fresh requests.
 - Entity creation with a client-supplied `id` (UUIDv7) is idempotent by design: `PUT /{resource}/{id}` creates or returns the existing equal record.
 
 ### 5.7 Concurrency

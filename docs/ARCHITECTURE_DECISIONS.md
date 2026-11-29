@@ -105,6 +105,19 @@ Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displa
   9. **OpenAPI Operation Scope**: Strictly limited to documented PUT-by-ID operations (`PUT /api/v1/blood-pressure-readings/{id}` and `PUT /api/v1/glucose-readings/{id}`).
 - **Consequences**: Contracts in `packages/contracts` and generated `openapi.json` adhere to these invariants without drift.
 
+### ADR-017 Dedicated Non-Sync HTTP Idempotency Store (Option A) — Accepted [C owner approval 2026-11-29]
+- **Context**: During T-005 implementation, an architectural conflict was identified between the existing sync `idempotency_keys` table (composite primary key `(workspace_id, client_id, client_op_id)` tailored to sync outbox tracking per OD-13 / ADR-006) and non-sync HTTP creation endpoints (`API_SPECIFICATION.md` §5.6) which use an optional client-supplied `Idempotency-Key` header without a `client_id` or `client_op_id`.
+- **Decisions**:
+  1. **Option A Approved**: Create a dedicated `http_idempotency_keys` table strictly for non-sync HTTP creation endpoints (`/lab-imports`, `/exports`, etc.).
+  2. **Preserve Sync Table**: Leave `idempotency_keys` intact and unchanged, dedicated exclusively to mobile sync operations in T-009.
+  3. **Schema Invariants**: Composite primary key `(workspace_id, key)`; foreign key to `workspaces(id)` on delete cascade; index on `expires_at`; check constraint `http_idempotency_keys_state_check` enforcing consistent response status and body; 30-day retention.
+  4. **Advisory Lock Concurrency**: Serialized using PostgreSQL transactional advisory locks `pg_advisory_xact_lock(hashtext(workspace_id), hashtext(key))` to guarantee that concurrent requests with identical keys execute creation exactly once.
+  5. **Transactional Rollback**: When an operation throws an error or aborts, transaction rollback automatically clears in-progress state, preventing orphaned records and permitting clean retries.
+  6. **Security & Redaction**: Client-supplied `workspaceId` is strictly ignored; workspace scoping is strictly derived from server-side authentication context (`resolveAuthContext`). Request hashes use SHA-256 without persisting plaintext payloads or credentials.
+- **Consequences**:
+  - Non-sync HTTP idempotency and sync engine outbox idempotency are cleanly decoupled at the database and application layers.
+  - Future modifications to mobile sync protocols will not risk breaking general HTTP API endpoints, and vice versa.
+
 ## 3. Open decisions requiring owner approval
 
 | ID | Question | Options | Recommended default |

@@ -17,19 +17,19 @@ export const CONTRACT_VERSION: ContractVersion = {
 };
 
 // Common helpers
-export * from './helpers/timeValidation.ts';
+export * from './helpers/timeValidation';
 
 // Common primitives and enums
-export * from './common/primitives.ts';
+export * from './common/primitives';
 
 // Pagination
-export * from './common/pagination.ts';
+export * from './common/pagination';
 
 // RFC 9457 Problem Details
-export * from './common/errors.ts';
+export * from './common/errors';
 
 // Domain: Blood Pressure
-export * from './domain/bloodPressure.ts';
+export * from './domain/bloodPressure';
 
 // Domain: Glucose
-export * from './domain/glucose.ts';
+export * from './domain/glucose';

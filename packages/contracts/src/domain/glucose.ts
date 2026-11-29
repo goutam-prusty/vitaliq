@@ -9,8 +9,8 @@ import {
   smallintSchema,
   sourceReferenceSchema,
   recordStatusSchema,
-} from '../common/primitives.ts';
-import { validateLocalDateConsistency } from '../helpers/timeValidation.ts';
+} from '../common/primitives';
+import { validateLocalDateConsistency } from '../helpers/timeValidation';
 
 extendZodWithOpenApi(z);
 

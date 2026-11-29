@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
-import { parseAndValidateUtcInstant, isValidLocalDate } from '../helpers/timeValidation.ts';
+import { parseAndValidateUtcInstant, isValidLocalDate } from '../helpers/timeValidation';
 
 extendZodWithOpenApi(z);
 

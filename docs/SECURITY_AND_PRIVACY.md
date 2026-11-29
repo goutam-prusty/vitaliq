@@ -47,7 +47,7 @@ Boundaries: Internet ↔ Vercel; Vercel ↔ Neon; Android device ↔ Internet; O
 
 ## 4. Authorization
 
-Single role (owner). Guard resolves session → user → workspace → membership; all service functions require `workspaceId`. Queries include `workspace_id` predicates; unique indexes lead with `workspace_id`. Optional Postgres RLS as defense in depth (OD-12): if adopted, set `app.workspace_id` per transaction and enable RLS on all user tables; test with a role that lacks `BYPASSRLS`. Database role used by the app has least privilege (no DDL at runtime; migrations use a separate role).
+Single role (owner). Guard resolves session → user → workspace → membership; all service functions require `workspaceId`. Queries include `workspace_id` predicates; unique indexes lead with `workspace_id`. Client-supplied `workspace_id` is strictly rejected; workspace context is always derived server-side. Non-sync HTTP idempotency (`http_idempotency_keys`) strictly partitions keys by `workspace_id` and serializes concurrent calls via PostgreSQL transactional advisory locks (`pg_advisory_xact_lock(hashtext(workspaceId), hashtext(key))`), ensuring cross-workspace operations never block or collide. Optional Postgres RLS as defense in depth (OD-12): if adopted, set `app.workspace_id` per transaction and enable RLS on all user tables; test with a role that lacks `BYPASSRLS`. Database role used by the app has least privilege (no DDL at runtime; migrations use a separate role).
 
 ## 5. Data protection
 
@@ -62,8 +62,10 @@ Single role (owner). Guard resolves session → user → workspace → membershi
 
 ## 6. Logging and monitoring
 
-- Structured JSON logs with request id, route template (not URL with ids when sensitive), status, duration, user id hash.
-- **Never log** request/response bodies, query strings with health values, tokens, passwords, lab JSON, or database rows.
+- Structured JSON logs with request id (`x-request-id`), HTTP method, normalized route template/path, HTTP status, duration ms, and server-derived workspace and user IDs.
+- **Strict Allow-List & Redaction**: The core logger (`apps/web/src/server/core/logger.ts`) enforces an allow-list of metadata fields (`requestId`, `workspaceId`, `userId`, `method`, `path`, `status`, `durationMs`, `errorType`, `ipHash`, `userAgentHash`, `action`, `resourceId`, `entityType`, `count`).
+- **Never log**: Request or response bodies, query strings with health measurements, auth tokens, passwords, raw credentials, lab JSON payloads, database connection strings, or full database error messages/stack traces in production.
+- **Problem Details Error Masking**: Unhandled server errors (500) are mapped to generic RFC 9457 responses (`https://health.goutamprusty.com/problems/internal`), preventing database connection strings, query text, or stack traces from reaching clients.
 - Error tracker (if used, OD-14) must have body/breadcrumb capture off and a scrubbing rule; default: Vercel logs only.
 - Audit log: security-relevant events only; no health values (see DB design).
 - Alerts: failed-login spikes, 5xx rate, backup job failures (simple email/notification).

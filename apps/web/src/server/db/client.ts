@@ -8,6 +8,8 @@ import * as schema from './schema';
 import { getEnv } from '../core/env';
 
 export type AppDatabase = NeonDatabase<typeof schema> | NodePgDatabase<typeof schema>;
+export type AppTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+export type DatabaseOrTransaction = AppDatabase | AppTransaction;
 
 let runtimeDb: AppDatabase | null = null;
 

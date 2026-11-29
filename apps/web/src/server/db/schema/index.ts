@@ -10,3 +10,4 @@ export * from './glucose';
 export * from './body-composition';
 export * from './activity';
 export * from './audit';
+export * from './http';
