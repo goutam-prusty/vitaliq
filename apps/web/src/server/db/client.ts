@@ -2,7 +2,8 @@ import 'server-only';
 import { drizzle as drizzleNeon, NeonDatabase } from 'drizzle-orm/neon-serverless';
 import { drizzle as drizzlePg, NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool as NeonPool } from '@neondatabase/serverless';
-import { Pool as PgPool } from 'pg';
+import pg from 'pg';
+const { Pool: PgPool } = pg;
 import * as schema from './schema';
 import { getEnv } from '../core/env';
 

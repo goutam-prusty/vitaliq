@@ -1,11 +1,16 @@
 import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { NeonDatabase } from 'drizzle-orm/neon-serverless';
+import pg from 'pg';
+import * as schema from './schema';
 import { metricDefinitions, dataSources, workspaces } from './schema';
 import { DEFAULT_METRIC_DEFINITIONS } from './seeds/metrics';
 import { DEFAULT_WORKSPACE_DATA_SOURCES } from './seeds/sources';
-import { createRuntimeDb, getDatabaseUrl } from './client';
-import type { AppDatabase } from './client';
 
-export async function seedGlobalMetrics(db: AppDatabase): Promise<number> {
+export type SeedDatabase = NodePgDatabase<typeof schema> | NeonDatabase<typeof schema>;
+
+export async function seedGlobalMetrics(db: SeedDatabase): Promise<number> {
   if (DEFAULT_METRIC_DEFINITIONS.length === 0) return 0;
 
   await db
@@ -26,7 +31,7 @@ export async function seedGlobalMetrics(db: AppDatabase): Promise<number> {
 }
 
 export async function seedWorkspaceDataSources(
-  db: AppDatabase,
+  db: SeedDatabase,
   workspaceId: string,
 ): Promise<number> {
   if (DEFAULT_WORKSPACE_DATA_SOURCES.length === 0) return 0;
@@ -51,7 +56,7 @@ export async function seedWorkspaceDataSources(
   return rows.length;
 }
 
-export async function seedDatabase(db: AppDatabase): Promise<{
+export async function seedDatabase(db: SeedDatabase): Promise<{
   metricsCount: number;
   workspacesSeeded: number;
   sourcesCount: number;
@@ -81,15 +86,28 @@ if (process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js')
       dotenv.config({ path: '.env.local' });
       dotenv.config({ path: '.env' });
 
-      const url = getDatabaseUrl();
-      const db = createRuntimeDb(url);
+      const connectionString = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+      if (!connectionString) {
+        console.error(
+          '[SEED ERROR] DATABASE_URL or DATABASE_URL_UNPOOLED is required for seed execution.\n' +
+            'Configure DATABASE_URL in your environment or apps/web/.env.local.',
+        );
+        process.exit(1);
+      }
 
+      const pool = new pg.Pool({
+        connectionString,
+        ssl: connectionString.includes('.neon.tech') ? { rejectUnauthorized: false } : undefined,
+      });
+
+      const db = drizzle(pool, { schema });
       const result = await seedDatabase(db);
       console.log(
         `[SEED SUCCESS] Idempotent seed complete: ` +
           `${result.metricsCount} metric definitions verified, ` +
           `${result.sourcesCount} data sources verified across ${result.workspacesSeeded} workspace(s).`,
       );
+      await pool.end();
       process.exit(0);
     } catch (err: unknown) {
       console.error(
