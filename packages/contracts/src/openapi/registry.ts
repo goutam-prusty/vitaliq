@@ -33,6 +33,24 @@ import {
   glucoseResponseSchema,
 } from '../domain/glucose.ts';
 
+import {
+  profileSexSchema,
+  profileGoalsSchema,
+  profileResponseSchema,
+  profileUpdateRequestSchema,
+  profileVersionResponseSchema,
+  profileVersionCreateRequestSchema,
+  profileVersionCollectionResponseSchema,
+} from '../domain/profile.ts';
+
+import {
+  deviceKindSchema,
+  deviceResponseSchema,
+  deviceCreateRequestSchema,
+  deviceUpdateRequestSchema,
+  deviceCollectionResponseSchema,
+} from '../domain/devices.ts';
+
 /**
  * Creates and configures the OpenAPIRegistry with shared components
  * and the documented PUT /api/v1/.../{id} routes.
@@ -79,6 +97,37 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
     glucoseCreateRequestSchema,
   );
   const GlucoseResponse = registry.register('GlucoseResponse', glucoseResponseSchema);
+
+  // Register profile component schemas
+  registry.register('ProfileSex', profileSexSchema);
+  registry.register('ProfileGoals', profileGoalsSchema);
+  const ProfileResponse = registry.register('ProfileResponse', profileResponseSchema);
+  const ProfileUpdateRequest = registry.register(
+    'ProfileUpdateRequest',
+    profileUpdateRequestSchema,
+  );
+  const ProfileVersionResponse = registry.register(
+    'ProfileVersionResponse',
+    profileVersionResponseSchema,
+  );
+  const ProfileVersionCreateRequest = registry.register(
+    'ProfileVersionCreateRequest',
+    profileVersionCreateRequestSchema,
+  );
+  const ProfileVersionCollectionResponse = registry.register(
+    'ProfileVersionCollectionResponse',
+    profileVersionCollectionResponseSchema,
+  );
+
+  // Register device component schemas
+  registry.register('DeviceKind', deviceKindSchema);
+  const DeviceResponse = registry.register('DeviceResponse', deviceResponseSchema);
+  const DeviceCreateRequest = registry.register('DeviceCreateRequest', deviceCreateRequestSchema);
+  const DeviceUpdateRequest = registry.register('DeviceUpdateRequest', deviceUpdateRequestSchema);
+  const DeviceCollectionResponse = registry.register(
+    'DeviceCollectionResponse',
+    deviceCollectionResponseSchema,
+  );
 
   // Path parameter schema for PUT /api/v1/blood-pressure-readings/{id}
   const bpPathParams = z.object({
@@ -207,6 +256,360 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
       },
       422: {
         description: 'Validation failed or context/minutes_after_meal rule violation (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 3: GET /api/v1/profile (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/profile',
+    operationId: 'getProfile',
+    summary: 'Get current user profile preferences and latest version',
+    description:
+      'Retrieves the authenticated workspace profile preferences along with its latest profile version (or null if none recorded).',
+    responses: {
+      200: {
+        description: 'Current profile preferences and latest version',
+        content: {
+          'application/json': {
+            schema: ProfileResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 4: PATCH /api/v1/profile (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/profile',
+    operationId: 'patchProfile',
+    summary: 'Update profile preferences',
+    description:
+      'Updates mutable profile preferences (timezone, display_glucose_unit, dietary_preferences, goals). Rejects unknown fields and attempts to mutate version fields.',
+    request: {
+      body: {
+        description: 'Profile preferences update payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: ProfileUpdateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Profile preferences updated',
+        content: {
+          'application/json': {
+            schema: ProfileResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request / Invalid JSON (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 5: GET /api/v1/profile/versions (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/profile/versions',
+    operationId: 'listProfileVersions',
+    summary: 'List profile version history',
+    description: 'Lists paginated profile version history sorted by effective_from DESC, id DESC.',
+    request: {
+      query: paginationQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Paginated profile version history',
+        content: {
+          'application/json': {
+            schema: ProfileVersionCollectionResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 6: POST /api/v1/profile/versions (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/profile/versions',
+    operationId: 'createProfileVersion',
+    summary: 'Create append-only profile version',
+    description:
+      'Creates a new immutable profile version (effective_from, date_of_birth, sex, height_cm). Enforces exactly one version per workspace per effective_from date, returning 409 Conflict on collision.',
+    request: {
+      body: {
+        description: 'Profile version payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: ProfileVersionCreateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Profile version created',
+        content: {
+          'application/json': {
+            schema: ProfileVersionResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request / Invalid JSON (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      409: {
+        description: 'Duplicate effective_from date conflict (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 7: GET /api/v1/devices (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/devices',
+    operationId: 'listDevices',
+    summary: 'List devices for authenticated workspace',
+    description:
+      'Lists paginated devices registered to the authenticated workspace sorted by created_at DESC, id DESC.',
+    request: {
+      query: paginationQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Paginated devices list',
+        content: {
+          'application/json': {
+            schema: DeviceCollectionResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 8: POST /api/v1/devices (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/devices',
+    operationId: 'createDevice',
+    summary: 'Create a new device',
+    description:
+      'Creates a new device registered to the authenticated workspace. Kind must be a valid DeviceKind.',
+    request: {
+      body: {
+        description: 'Device creation payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: DeviceCreateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      201: {
+        description: 'Device created',
+        content: {
+          'application/json': {
+            schema: DeviceResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request / Invalid JSON (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Path parameter schema for PATCH /api/v1/devices/{id}
+  const devicePathParams = z.object({
+    id: UUIDv7.openapi({
+      param: {
+        name: 'id',
+        in: 'path',
+        required: true,
+        description: 'Unique device UUIDv7 identifier',
+      },
+    }),
+  });
+
+  // Operation 9: PATCH /api/v1/devices/{id} (API_SPECIFICATION.md §6.1)
+  registry.registerPath({
+    method: 'patch',
+    path: '/api/v1/devices/{id}',
+    operationId: 'patchDevice',
+    summary: 'Update an existing device',
+    description:
+      'Updates editable fields of a device (manufacturer, model, serial_hint, notes, retired_at). Cross-workspace access returns 404 Not Found to prevent identifier enumeration.',
+    request: {
+      params: devicePathParams,
+      body: {
+        description: 'Device update payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: DeviceUpdateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Device updated',
+        content: {
+          'application/json': {
+            schema: DeviceResponse,
+          },
+        },
+      },
+      400: {
+        description: 'Bad Request / Invalid JSON (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Device not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed (RFC 9457)',
         content: {
           'application/problem+json': {
             schema: ProblemDetails,

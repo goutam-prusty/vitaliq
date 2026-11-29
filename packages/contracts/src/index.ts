@@ -33,3 +33,9 @@ export * from './domain/bloodPressure';
 
 // Domain: Glucose
 export * from './domain/glucose';
+
+// Domain: Profile
+export * from './domain/profile';
+
+// Domain: Devices
+export * from './domain/devices';

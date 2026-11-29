@@ -959,6 +959,915 @@
           "updated_at"
         ],
         "description": "Stored glucose reading resource"
+      },
+      "ProfileSex": {
+        "type": "string",
+        "enum": [
+          "female",
+          "male",
+          "other",
+          "unspecified"
+        ],
+        "description": "Biological sex for algorithmic calculations and reference ranges",
+        "example": "male"
+      },
+      "ProfileGoals": {
+        "type": "object",
+        "properties": {
+          "steps_daily": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "description": "Daily step target",
+            "example": 10000
+          },
+          "sleep_hours_daily": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "Daily sleep duration target in hours",
+            "example": 8
+          },
+          "water_ml_daily": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "description": "Daily water intake target in milliliters",
+            "example": 2500
+          },
+          "weight_kg": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "description": "Target body weight in kilograms",
+            "example": 70
+          },
+          "systolic_max_mmhg": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 300,
+            "description": "Maximum target systolic blood pressure in mmHg",
+            "example": 120
+          },
+          "diastolic_max_mmhg": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 200,
+            "description": "Maximum target diastolic blood pressure in mmHg",
+            "example": 80
+          },
+          "fasting_glucose_max_mg_dl": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "description": "Maximum target fasting blood glucose in mg/dL",
+            "example": 100
+          },
+          "active_energy_kcal_daily": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 20000,
+            "description": "Daily active energy expenditure target in kcal",
+            "example": 500
+          }
+        },
+        "additionalProperties": false,
+        "description": "User-configured health and fitness goals"
+      },
+      "ProfileResponse": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "IANA timezone identifier for the workspace",
+            "example": "Asia/Kolkata"
+          },
+          "display_glucose_unit": {
+            "type": "string",
+            "enum": [
+              "mg_dl",
+              "mmol_l"
+            ],
+            "description": "Unit of blood glucose measurement",
+            "example": "mg_dl"
+          },
+          "dietary_preferences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "description": "Configured dietary preferences",
+            "example": [
+              "vegetarian"
+            ]
+          },
+          "goals": {
+            "type": "object",
+            "properties": {
+              "steps_daily": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 100000,
+                "description": "Daily step target",
+                "example": 10000
+              },
+              "sleep_hours_daily": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 24,
+                "description": "Daily sleep duration target in hours",
+                "example": 8
+              },
+              "water_ml_daily": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
+                "description": "Daily water intake target in milliliters",
+                "example": 2500
+              },
+              "weight_kg": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 500,
+                "description": "Target body weight in kilograms",
+                "example": 70
+              },
+              "systolic_max_mmhg": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 300,
+                "description": "Maximum target systolic blood pressure in mmHg",
+                "example": 120
+              },
+              "diastolic_max_mmhg": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 200,
+                "description": "Maximum target diastolic blood pressure in mmHg",
+                "example": 80
+              },
+              "fasting_glucose_max_mg_dl": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 500,
+                "description": "Maximum target fasting blood glucose in mg/dL",
+                "example": 100
+              },
+              "active_energy_kcal_daily": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20000,
+                "description": "Daily active energy expenditure target in kcal",
+                "example": 500
+              }
+            },
+            "additionalProperties": false,
+            "description": "User-configured health and fitness goals"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "latest_version": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Unique identifier for the profile version",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+              },
+              "workspace_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Workspace ID",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0000"
+              },
+              "effective_from": {
+                "type": "string",
+                "format": "date",
+                "description": "Date from which this profile version is effective (YYYY-MM-DD)",
+                "example": "2026-01-01"
+              },
+              "date_of_birth": {
+                "type": "string",
+                "format": "date",
+                "description": "Date of birth (YYYY-MM-DD)",
+                "example": "1990-05-15"
+              },
+              "sex": {
+                "type": "string",
+                "enum": [
+                  "female",
+                  "male",
+                  "other",
+                  "unspecified"
+                ],
+                "description": "Biological sex for algorithmic calculations and reference ranges",
+                "example": "male"
+              },
+              "height_cm": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Height in centimeters (numeric 5,1)",
+                "example": 175.5
+              },
+              "superseded_by": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "ID of superseding version, if any",
+                "example": null
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Creation timestamp",
+                "example": "2026-01-01T00:00:00Z"
+              }
+            },
+            "required": [
+              "id",
+              "workspace_id",
+              "effective_from",
+              "date_of_birth",
+              "sex",
+              "height_cm",
+              "superseded_by",
+              "created_at"
+            ],
+            "additionalProperties": false,
+            "description": "Versioned biological profile attributes effective from a specific date"
+          }
+        },
+        "required": [
+          "timezone",
+          "display_glucose_unit",
+          "dietary_preferences",
+          "goals",
+          "updated_at",
+          "latest_version"
+        ],
+        "additionalProperties": false,
+        "description": "Workspace profile preferences with current active profile version"
+      },
+      "ProfileUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Updated IANA timezone identifier",
+            "example": "Asia/Kolkata"
+          },
+          "display_glucose_unit": {
+            "type": "string",
+            "enum": [
+              "mg_dl",
+              "mmol_l"
+            ],
+            "description": "Unit of blood glucose measurement",
+            "example": "mg_dl"
+          },
+          "dietary_preferences": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "maxItems": 20,
+            "description": "Updated dietary preferences list",
+            "example": [
+              "vegetarian",
+              "gluten_free"
+            ]
+          },
+          "goals": {
+            "type": "object",
+            "properties": {
+              "steps_daily": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 100000,
+                "description": "Daily step target",
+                "example": 10000
+              },
+              "sleep_hours_daily": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 24,
+                "description": "Daily sleep duration target in hours",
+                "example": 8
+              },
+              "water_ml_daily": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
+                "description": "Daily water intake target in milliliters",
+                "example": 2500
+              },
+              "weight_kg": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 500,
+                "description": "Target body weight in kilograms",
+                "example": 70
+              },
+              "systolic_max_mmhg": {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 300,
+                "description": "Maximum target systolic blood pressure in mmHg",
+                "example": 120
+              },
+              "diastolic_max_mmhg": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 200,
+                "description": "Maximum target diastolic blood pressure in mmHg",
+                "example": 80
+              },
+              "fasting_glucose_max_mg_dl": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 500,
+                "description": "Maximum target fasting blood glucose in mg/dL",
+                "example": 100
+              },
+              "active_energy_kcal_daily": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 20000,
+                "description": "Daily active energy expenditure target in kcal",
+                "example": 500
+              }
+            },
+            "additionalProperties": false,
+            "description": "User-configured health and fitness goals"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Payload to update workspace profile preferences"
+      },
+      "ProfileVersionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the profile version",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Workspace ID",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0000"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "description": "Date from which this profile version is effective (YYYY-MM-DD)",
+            "example": "2026-01-01"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of birth (YYYY-MM-DD)",
+            "example": "1990-05-15"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male",
+              "other",
+              "unspecified"
+            ],
+            "description": "Biological sex for algorithmic calculations and reference ranges",
+            "example": "male"
+          },
+          "height_cm": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Height in centimeters (numeric 5,1)",
+            "example": 175.5
+          },
+          "superseded_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "ID of superseding version, if any",
+            "example": null
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation timestamp",
+            "example": "2026-01-01T00:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "effective_from",
+          "date_of_birth",
+          "sex",
+          "height_cm",
+          "superseded_by",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "description": "Versioned biological profile attributes effective from a specific date"
+      },
+      "ProfileVersionCreateRequest": {
+        "type": "object",
+        "properties": {
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "description": "Date from which this profile version is effective (YYYY-MM-DD)",
+            "example": "2026-01-01"
+          },
+          "date_of_birth": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of birth (YYYY-MM-DD)",
+            "example": "1990-05-15"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male",
+              "other",
+              "unspecified"
+            ],
+            "description": "Biological sex for algorithmic calculations and reference ranges",
+            "example": "male"
+          },
+          "height_cm": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 300,
+            "description": "Height in centimeters (20-300)",
+            "example": 175.5
+          }
+        },
+        "required": [
+          "effective_from",
+          "date_of_birth",
+          "sex",
+          "height_cm"
+        ],
+        "additionalProperties": false,
+        "description": "Payload to create a new append-only profile version"
+      },
+      "ProfileVersionCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Unique identifier for the profile version",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Workspace ID",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0000"
+                },
+                "effective_from": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Date from which this profile version is effective (YYYY-MM-DD)",
+                  "example": "2026-01-01"
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Date of birth (YYYY-MM-DD)",
+                  "example": "1990-05-15"
+                },
+                "sex": {
+                  "type": "string",
+                  "enum": [
+                    "female",
+                    "male",
+                    "other",
+                    "unspecified"
+                  ],
+                  "description": "Biological sex for algorithmic calculations and reference ranges",
+                  "example": "male"
+                },
+                "height_cm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Height in centimeters (numeric 5,1)",
+                  "example": 175.5
+                },
+                "superseded_by": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "ID of superseding version, if any",
+                  "example": null
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Creation timestamp",
+                  "example": "2026-01-01T00:00:00Z"
+                }
+              },
+              "required": [
+                "id",
+                "workspace_id",
+                "effective_from",
+                "date_of_birth",
+                "sex",
+                "height_cm",
+                "superseded_by",
+                "created_at"
+              ],
+              "additionalProperties": false,
+              "description": "Versioned biological profile attributes effective from a specific date"
+            },
+            "description": "Collection items for current page"
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Opaque cursor for fetching next page, or null if no further items",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0050"
+              },
+              "has_more": {
+                "type": "boolean",
+                "description": "Indicates whether additional items exist beyond this page",
+                "example": true
+              }
+            },
+            "required": [
+              "next_cursor",
+              "has_more"
+            ],
+            "description": "Pagination metadata envelope"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "description": "Paginated collection of workspace profile versions"
+      },
+      "DeviceKind": {
+        "type": "string",
+        "enum": [
+          "scale",
+          "bp_monitor",
+          "glucometer",
+          "watch",
+          "phone",
+          "other"
+        ],
+        "description": "Category/kind of device",
+        "example": "bp_monitor"
+      },
+      "DeviceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Device unique identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Workspace ID",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0000"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scale",
+              "bp_monitor",
+              "glucometer",
+              "watch",
+              "phone",
+              "other"
+            ],
+            "description": "Category/kind of device",
+            "example": "bp_monitor"
+          },
+          "manufacturer": {
+            "type": "string",
+            "description": "Device manufacturer",
+            "example": "Omron"
+          },
+          "model": {
+            "type": "string",
+            "description": "Device model name or number",
+            "example": "Evolv BP7000"
+          },
+          "serial_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Masked or partial serial number for identification",
+            "example": "***1234"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User notes about the device",
+            "example": "Upper arm blood pressure monitor"
+          },
+          "retired_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp when device was retired, or null if active",
+            "example": null
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "kind",
+          "manufacturer",
+          "model",
+          "serial_hint",
+          "notes",
+          "retired_at",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "description": "Physical or virtual device record"
+      },
+      "DeviceCreateRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scale",
+              "bp_monitor",
+              "glucometer",
+              "watch",
+              "phone",
+              "other"
+            ],
+            "description": "Category/kind of device",
+            "example": "bp_monitor"
+          },
+          "manufacturer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "serial_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "kind",
+          "manufacturer",
+          "model"
+        ],
+        "additionalProperties": false,
+        "description": "Payload to create an owner-managed device"
+      },
+      "DeviceUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "serial_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "retired_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Payload to update an owner-managed device (including retirement)"
+      },
+      "DeviceCollectionResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Device unique identifier",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0099"
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Workspace ID",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0000"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "scale",
+                    "bp_monitor",
+                    "glucometer",
+                    "watch",
+                    "phone",
+                    "other"
+                  ],
+                  "description": "Category/kind of device",
+                  "example": "bp_monitor"
+                },
+                "manufacturer": {
+                  "type": "string",
+                  "description": "Device manufacturer",
+                  "example": "Omron"
+                },
+                "model": {
+                  "type": "string",
+                  "description": "Device model name or number",
+                  "example": "Evolv BP7000"
+                },
+                "serial_hint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Masked or partial serial number for identification",
+                  "example": "***1234"
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "User notes about the device",
+                  "example": "Upper arm blood pressure monitor"
+                },
+                "retired_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Timestamp when device was retired, or null if active",
+                  "example": null
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "ISO 8601 UTC timestamp ending strictly in Z",
+                  "example": "2026-11-28T02:35:00Z"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "ISO 8601 UTC timestamp ending strictly in Z",
+                  "example": "2026-11-28T02:35:00Z"
+                }
+              },
+              "required": [
+                "id",
+                "workspace_id",
+                "kind",
+                "manufacturer",
+                "model",
+                "serial_hint",
+                "notes",
+                "retired_at",
+                "created_at",
+                "updated_at"
+              ],
+              "additionalProperties": false,
+              "description": "Physical or virtual device record"
+            },
+            "description": "Collection items for current page"
+          },
+          "page": {
+            "type": "object",
+            "properties": {
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Opaque cursor for fetching next page, or null if no further items",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0050"
+              },
+              "has_more": {
+                "type": "boolean",
+                "description": "Indicates whether additional items exist beyond this page",
+                "example": true
+              }
+            },
+            "required": [
+              "next_cursor",
+              "has_more"
+            ],
+            "description": "Pagination metadata envelope"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ],
+        "description": "Paginated collection of workspace devices"
       }
     },
     "parameters": {}
@@ -1095,6 +2004,434 @@
           },
           "422": {
             "description": "Validation failed or context/minutes_after_meal rule violation (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile": {
+      "get": {
+        "operationId": "getProfile",
+        "summary": "Get current user profile preferences and latest version",
+        "description": "Retrieves the authenticated workspace profile preferences along with its latest profile version (or null if none recorded).",
+        "responses": {
+          "200": {
+            "description": "Current profile preferences and latest version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchProfile",
+        "summary": "Update profile preferences",
+        "description": "Updates mutable profile preferences (timezone, display_glucose_unit, dietary_preferences, goals). Rejects unknown fields and attempts to mutate version fields.",
+        "requestBody": {
+          "description": "Profile preferences update payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile preferences updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Invalid JSON (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile/versions": {
+      "get": {
+        "operationId": "listProfileVersions",
+        "summary": "List profile version history",
+        "description": "Lists paginated profile version history sorted by effective_from DESC, id DESC.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "description": "Maximum number of items to return (1-200, default 50)",
+              "example": 50
+            },
+            "required": false,
+            "description": "Maximum number of items to return (1-200, default 50)",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Opaque pagination cursor encoding (sort_key, id)",
+              "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+            },
+            "required": false,
+            "description": "Opaque pagination cursor encoding (sort_key, id)",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated profile version history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileVersionCollectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createProfileVersion",
+        "summary": "Create append-only profile version",
+        "description": "Creates a new immutable profile version (effective_from, date_of_birth, sex, height_cm). Enforces exactly one version per workspace per effective_from date, returning 409 Conflict on collision.",
+        "requestBody": {
+          "description": "Profile version payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileVersionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Profile version created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileVersionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Invalid JSON (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate effective_from date conflict (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "summary": "List devices for authenticated workspace",
+        "description": "Lists paginated devices registered to the authenticated workspace sorted by created_at DESC, id DESC.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "description": "Maximum number of items to return (1-200, default 50)",
+              "example": 50
+            },
+            "required": false,
+            "description": "Maximum number of items to return (1-200, default 50)",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Opaque pagination cursor encoding (sort_key, id)",
+              "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+            },
+            "required": false,
+            "description": "Opaque pagination cursor encoding (sort_key, id)",
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated devices list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceCollectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDevice",
+        "summary": "Create a new device",
+        "description": "Creates a new device registered to the authenticated workspace. Kind must be a valid DeviceKind.",
+        "requestBody": {
+          "description": "Device creation payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Invalid JSON (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices/{id}": {
+      "patch": {
+        "operationId": "patchDevice",
+        "summary": "Update an existing device",
+        "description": "Updates editable fields of a device (manufacturer, model, serial_hint, notes, retired_at). Cross-workspace access returns 404 Not Found to prevent identifier enumeration.",
+        "parameters": [
+          {
+            "schema": {
+              "$ref": "#/components/schemas/UUIDv7"
+            },
+            "required": true,
+            "description": "Unique device UUIDv7 identifier",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "description": "Device update payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Device updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request / Invalid JSON (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Device not found (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed (RFC 9457)",
             "content": {
               "application/problem+json": {
                 "schema": {
