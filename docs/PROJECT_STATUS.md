@@ -1,7 +1,7 @@
 # Project Status
 
 **Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-008 Formal Acceptance and Merge)
+**Updated by:** Google Antigravity (T-009 Sync and Change-Log Ingestion API)
 
 ## 1. Current phase
 
@@ -12,26 +12,29 @@
 - Task **T-004 (Authentication foundation and owner bootstrap)** is complete and accepted.
 - Task **T-005 (API Foundations)** is complete and accepted.
 
-**Milestone 2 — Core Data APIs (In Progress).**
+**Milestone 2 — Core Data APIs (Completed).**
 - Task **T-006 (Profile and devices API)** is complete and accepted.
 - Task **T-007 (Blood pressure and glucose API)** is complete and accepted in coordinator history.
-- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is formally accepted and merged into `main` (merge commit `3e63a553471d8ee8b1de6b4e05faa89617891e63`, audit verdict: PASS WITH NON-BLOCKING GAPS):
-  - Metric catalogue API (`GET /api/v1/metrics`) returning seeded global metric catalogue with metadata (`code`, `canonical_unit`, `kind`, `min_plausible`, `max_plausible`, `aggregation`). Workspace-independent.
-  - Observations batch ingestion (`POST /api/v1/observations/batch`) accepting up to 500 items with deterministic deduplication key construction per `DATABASE_DESIGN.md` §7: `{source}:{data_origin}:{external_id}` when external ID exists, otherwise SHA-256 truncated to 32 hex chars with `h1:` prefix. Concurrency-safe deduplication via partial unique index `(workspace_id, dedupe_key)`; duplicates return `status: 'duplicate'` without creating a second row or overwriting existing observations.
-  - Observations query & aggregation (`GET /api/v1/observations`): `group=none` supports keyset pagination; `group=hour|day|week|month` aggregates using metric rule (`sum`, `avg`, `latest`). Missing buckets remain absent, never zero-filled; null-versus-zero semantics preserved.
-  - Body composition API (`/api/v1/body-composition-measurements`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete (204). Supports 10 documented metrics (`weight_kg`, `bmi`, `body_fat_pct`, `muscle_mass_kg`, `skeletal_muscle_pct`, `body_water_pct`, `bone_mass_kg`, `visceral_fat_level`, `bmr_kcal`, `protein_pct`). When `method=bia_scale`, strictly validates `algorithm_id`, `algorithm_version`, `protocol_version`, and non-empty `input_snapshot`. Preserves immutable input snapshot in PostgreSQL.
-  - Sleep sessions API (`/api/v1/sleep-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Validates embedded hypnogram `stages[]` (`awake`, `light`, `deep`, `rem`, `unknown`) within parent session boundaries. Atomically writes parent and stages in transaction. Sets `local_date` to wake-up date `(end_at + tz_offset_minutes)::date`.
-  - Exercise sessions API (`/api/v1/exercise-sessions`): Keyset-paginated collection, PUT by ID create/replay, GET by ID, DELETE soft-delete. Preserves nullable metrics (`active_energy_kcal`, `distance_m`, `avg_heart_rate_bpm`, `max_heart_rate_bpm`) as `null` without zero-filling.
-  - Unresolved Owner Decision OD-11 respected: generic observation API implemented without hard-coding speculative retention window or heart-rate downsampling policies. OD-11 remains Proposed/Open.
-  - OpenAPI 3.1.0 registry updated with 15 new operations (Operations 17–31); validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
-  - Automated tests: 374 total tests passing across monorepo (153 contracts + 221 web), including 53 new integration tests for T-008 (5 metrics, 13 observations, 12 body composition, 11 sleep, 12 exercise).
-  - Recorded follow-ups:
-    - Add PostgreSQL integration coverage for observation `group=week`, `group=month`, and deterministic `latest` aggregation.
-    - Retain flexible BIA `input_snapshot` keys; consider scale-specific validation only when implementing scale integrations.
+- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is formally accepted and merged into `main` (merge commit `3e63a553471d8ee8b1de6b4e05faa89617891e63`).
+- Task **T-009 (Sync and Change-Log Ingestion API)** is complete:
+  - Dedicated `sync_compaction_horizons` table and Drizzle migration `0003_organic_arachne.sql` per accepted ADR-018.
+  - Snapshot-consistent pull horizon check (HTTP 410 `{"action":"full_resync"}` strictly when `cursor < horizon_seq`).
+  - Outbox push engine with per-operation savepoints (`SAVEPOINT sync_op_i` / `ROLLBACK TO SAVEPOINT`) and per-workspace advisory lock (`pg_advisory_xact_lock(hashtext(workspaceId))`).
+  - Domain dispatch for all 6 entity types: blood pressure, glucose, body composition, sleep sessions, exercise sessions, and observations.
+  - Dedicated observation sync ingestion path with deterministic deduplication and change-log record.
+  - Client registration (`POST /api/v1/sync/clients/register`) with idempotent update on same-workspace re-registration and 409 conflict on cross-workspace ID collision.
+  - Source state tracking (`POST /api/v1/sync/source-state`) and client diagnostic status (`GET /api/v1/sync/status`).
+  - Monotonic programmatic compaction helper `compactWorkspaceChanges`.
+  - Strictly no background compaction cron/worker/scheduler (OD-13 remains Proposed/Open).
+  - OpenAPI 3.1.0 registry updated with 5 new operations (Operations 32–36); validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
+  - Automated tests: 20 comprehensive PostgreSQL integration tests covering registration, isolation, savepoints, deduplication, tombstones, and ADR-018 compaction scenarios (S9, S9a–S9e), plus 12 contract tests. All monorepo tests pass (165 contract + 241 web).
+
+**Milestone 3 — Web MVP (Next).**
+- Task **T-010 (Web dashboard, metric detail, and shell)** is ready to start.
 
 ## 2. Reality check (what is NOT done)
 
-- Tasks T-009 through T-028 are not started.
+- Tasks T-010 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -84,8 +87,8 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | Milestone | Status | Details |
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
-| **M2 Core data APIs (T-006–T-009)** | **In Progress** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted & merged into main (`3e63a55`)**. ADR-018 accepted; T-009 next (not started). |
-| M3 Web MVP (T-010–T-012) | Not started | |
+| **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted & merged into main (`3e63a55`)**; **T-009 completed**. |
+| M3 Web MVP (T-010–T-012) | Next | T-010 ready for owner authorization. |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
 | M6 Device sources (T-021–T-024) | Not started (gated) | |
@@ -101,4 +104,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Proceed to **T-009 Sync and Change-Log Ingestion API** (bidirectional delta sync, cursor pagination, client idempotency keys, and ADR-018 compaction horizon migration), without starting it.
+1. Await owner review and formal acceptance of **T-009 Sync and Change-Log Ingestion API**.
+2. Prepare authorization for **T-010 Web Dashboard and Shell** upon acceptance of T-009.

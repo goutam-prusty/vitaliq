@@ -135,3 +135,19 @@ export const sourceSyncState = pgTable(
     ),
   ],
 );
+
+export const syncCompactionHorizons = pgTable('sync_compaction_horizons', {
+  workspaceId: uuid('workspace_id')
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  horizonSeq: bigint('horizon_seq', { mode: 'bigint' })
+    .notNull()
+    .default(sql`0`),
+  compactedAt: timestamp('compacted_at', { withTimezone: true, mode: 'string' })
+    .notNull()
+    .defaultNow(),
+  lastPrunedCount: integer('last_pruned_count')
+    .notNull()
+    .default(0),
+});
+

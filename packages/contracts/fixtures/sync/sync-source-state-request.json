@@ -1,0 +1,8 @@
+{
+  "client_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001",
+  "source": "samsung_health",
+  "data_type": "blood_pressure",
+  "permission_state": "granted",
+  "change_token": "token_abc123",
+  "last_success_at": "2026-11-29T20:00:00Z"
+}

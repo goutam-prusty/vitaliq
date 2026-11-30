@@ -6156,6 +6156,1225 @@
           "page"
         ],
         "description": "Paginated exercise session collection envelope"
+      },
+      "SyncPlatform": {
+        "type": "string",
+        "enum": [
+          "android",
+          "web"
+        ],
+        "description": "Sync client platform identifier",
+        "example": "android"
+      },
+      "SyncRegisterRequest": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated UUID identifying this app installation",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "web"
+            ],
+            "description": "Sync client platform identifier",
+            "example": "android"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Human-readable client device label",
+            "example": "Pixel 8 Pro"
+          },
+          "app_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50,
+            "description": "Client application semantic version",
+            "example": "1.0.0"
+          }
+        },
+        "required": [
+          "client_id",
+          "platform",
+          "label",
+          "app_version"
+        ],
+        "description": "Sync client registration payload"
+      },
+      "SyncRegisterResponse": {
+        "type": "object",
+        "properties": {
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Current server time in UTC ISO 8601",
+            "example": "2026-11-29T21:00:00Z"
+          },
+          "min_supported_version": {
+            "type": "string",
+            "description": "Minimum supported mobile app version",
+            "example": "1.0.0"
+          }
+        },
+        "required": [
+          "server_time",
+          "min_supported_version"
+        ],
+        "description": "Sync client registration confirmation"
+      },
+      "SyncPushOp": {
+        "type": "object",
+        "properties": {
+          "client_op_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client-generated UUIDv7 uniquely identifying this outbox operation",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+          },
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "blood_pressure_reading",
+              "glucose_reading",
+              "body_composition_measurement",
+              "sleep_session",
+              "exercise_session",
+              "observation"
+            ],
+            "description": "Syncable domain entity type identifier",
+            "example": "blood_pressure_reading"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity UUID being upserted or deleted",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ],
+            "description": "Sync mutation operation type",
+            "example": "upsert"
+          },
+          "base_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Client base version for concurrency check on updates (null on create)",
+            "example": 1
+          },
+          "client_created_at": {
+            "type": "string",
+            "description": "Timestamp when the client outbox queued this operation",
+            "example": "2026-11-29T20:59:00Z"
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Entity payload matching the domain REST schema (required for upsert, omitted for delete)"
+          }
+        },
+        "required": [
+          "client_op_id",
+          "entity_type",
+          "entity_id",
+          "op"
+        ],
+        "description": "Single atomic outbox operation within a push batch"
+      },
+      "SyncPushRequest": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registered client UUID originating this batch",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "client_op_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Client-generated UUIDv7 uniquely identifying this outbox operation",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+                },
+                "entity_type": {
+                  "type": "string",
+                  "enum": [
+                    "blood_pressure_reading",
+                    "glucose_reading",
+                    "body_composition_measurement",
+                    "sleep_session",
+                    "exercise_session",
+                    "observation"
+                  ],
+                  "description": "Syncable domain entity type identifier",
+                  "example": "blood_pressure_reading"
+                },
+                "entity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Entity UUID being upserted or deleted",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020"
+                },
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "upsert",
+                    "delete"
+                  ],
+                  "description": "Sync mutation operation type",
+                  "example": "upsert"
+                },
+                "base_version": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "description": "Client base version for concurrency check on updates (null on create)",
+                  "example": 1
+                },
+                "client_created_at": {
+                  "type": "string",
+                  "description": "Timestamp when the client outbox queued this operation",
+                  "example": "2026-11-29T20:59:00Z"
+                },
+                "data": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {},
+                  "description": "Entity payload matching the domain REST schema (required for upsert, omitted for delete)"
+                }
+              },
+              "required": [
+                "client_op_id",
+                "entity_type",
+                "entity_id",
+                "op"
+              ],
+              "description": "Single atomic outbox operation within a push batch"
+            },
+            "maxItems": 200,
+            "description": "Ordered sequence of up to 200 outbox operations"
+          }
+        },
+        "required": [
+          "client_id",
+          "ops"
+        ],
+        "description": "Batch sync push request payload"
+      },
+      "SyncPushResultItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "client_op_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Client operation ID that was successfully applied",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "applied"
+                ]
+              },
+              "entity_version": {
+                "type": "integer",
+                "description": "New server entity version",
+                "example": 1
+              },
+              "seq": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Assigned monotonic sequence number in sync_changes",
+                "example": 10231
+              }
+            },
+            "required": [
+              "client_op_id",
+              "status",
+              "entity_version",
+              "seq"
+            ],
+            "description": "Operation applied outcome"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "client_op_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Client operation ID that was recognized as duplicate replay",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "duplicate"
+                ]
+              },
+              "entity_version": {
+                "type": "integer",
+                "description": "Existing server entity version",
+                "example": 1
+              },
+              "seq": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Original sequence number in sync_changes",
+                "example": 10231
+              }
+            },
+            "required": [
+              "client_op_id",
+              "status"
+            ],
+            "description": "Operation duplicate outcome"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "client_op_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Client operation ID that encountered a version or state conflict",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "conflict"
+                ]
+              },
+              "current": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Current server representation of the conflicting record"
+              }
+            },
+            "required": [
+              "client_op_id",
+              "status"
+            ],
+            "description": "Operation conflict outcome"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "client_op_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Client operation ID that was rejected due to validation failure",
+                "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "rejected"
+                ]
+              },
+              "problem": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "description": "URI reference identifying the problem type",
+                    "example": "https://health.goutamprusty.com/problems/validation-error"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Short summary of the problem type",
+                    "example": "Validation failed"
+                  },
+                  "status": {
+                    "type": "integer",
+                    "description": "HTTP status code generated by origin server",
+                    "example": 422
+                  },
+                  "detail": {
+                    "type": "string",
+                    "description": "Human-readable explanation specific to this occurrence",
+                    "example": "One or more fields are invalid."
+                  },
+                  "instance": {
+                    "type": "string",
+                    "description": "URI reference identifying this specific occurrence",
+                    "example": "/api/v1/blood-pressure-readings"
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "description": "Request correlation identifier",
+                    "example": "01JXYZ1234567890ABCDEF"
+                  },
+                  "errors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "string",
+                          "description": "Target field path of the validation error",
+                          "example": "systolic_mmhg"
+                        },
+                        "code": {
+                          "type": "string",
+                          "description": "Machine-readable error classification code",
+                          "example": "must_exceed_diastolic"
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "Human-readable description of the error",
+                          "example": "Systolic must be greater than diastolic."
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "code",
+                        "message"
+                      ],
+                      "description": "Path-level validation issue detail"
+                    },
+                    "description": "Path-level validation errors (present on 422 validation-error)"
+                  },
+                  "current": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "description": "Current server resource representation (present on 409 conflict)"
+                  },
+                  "warnings": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Non-blocking warning messages associated with response"
+                  }
+                },
+                "required": [
+                  "type",
+                  "title",
+                  "status"
+                ],
+                "description": "RFC 9457 Problem Details describing the validation error"
+              }
+            },
+            "required": [
+              "client_op_id",
+              "status",
+              "problem"
+            ],
+            "description": "Operation rejected outcome"
+          }
+        ],
+        "description": "Per-operation result outcome"
+      },
+      "SyncPushResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "client_op_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Client operation ID that was successfully applied",
+                      "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "applied"
+                      ]
+                    },
+                    "entity_version": {
+                      "type": "integer",
+                      "description": "New server entity version",
+                      "example": 1
+                    },
+                    "seq": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ],
+                      "description": "Assigned monotonic sequence number in sync_changes",
+                      "example": 10231
+                    }
+                  },
+                  "required": [
+                    "client_op_id",
+                    "status",
+                    "entity_version",
+                    "seq"
+                  ],
+                  "description": "Operation applied outcome"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "client_op_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Client operation ID that was recognized as duplicate replay",
+                      "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "duplicate"
+                      ]
+                    },
+                    "entity_version": {
+                      "type": "integer",
+                      "description": "Existing server entity version",
+                      "example": 1
+                    },
+                    "seq": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ],
+                      "description": "Original sequence number in sync_changes",
+                      "example": 10231
+                    }
+                  },
+                  "required": [
+                    "client_op_id",
+                    "status"
+                  ],
+                  "description": "Operation duplicate outcome"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "client_op_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Client operation ID that encountered a version or state conflict",
+                      "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "conflict"
+                      ]
+                    },
+                    "current": {
+                      "type": "object",
+                      "additionalProperties": {},
+                      "description": "Current server representation of the conflicting record"
+                    }
+                  },
+                  "required": [
+                    "client_op_id",
+                    "status"
+                  ],
+                  "description": "Operation conflict outcome"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "client_op_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Client operation ID that was rejected due to validation failure",
+                      "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "rejected"
+                      ]
+                    },
+                    "problem": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "description": "URI reference identifying the problem type",
+                          "example": "https://health.goutamprusty.com/problems/validation-error"
+                        },
+                        "title": {
+                          "type": "string",
+                          "description": "Short summary of the problem type",
+                          "example": "Validation failed"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "description": "HTTP status code generated by origin server",
+                          "example": 422
+                        },
+                        "detail": {
+                          "type": "string",
+                          "description": "Human-readable explanation specific to this occurrence",
+                          "example": "One or more fields are invalid."
+                        },
+                        "instance": {
+                          "type": "string",
+                          "description": "URI reference identifying this specific occurrence",
+                          "example": "/api/v1/blood-pressure-readings"
+                        },
+                        "request_id": {
+                          "type": "string",
+                          "description": "Request correlation identifier",
+                          "example": "01JXYZ1234567890ABCDEF"
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "description": "Target field path of the validation error",
+                                "example": "systolic_mmhg"
+                              },
+                              "code": {
+                                "type": "string",
+                                "description": "Machine-readable error classification code",
+                                "example": "must_exceed_diastolic"
+                              },
+                              "message": {
+                                "type": "string",
+                                "description": "Human-readable description of the error",
+                                "example": "Systolic must be greater than diastolic."
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "code",
+                              "message"
+                            ],
+                            "description": "Path-level validation issue detail"
+                          },
+                          "description": "Path-level validation errors (present on 422 validation-error)"
+                        },
+                        "current": {
+                          "type": "object",
+                          "additionalProperties": {},
+                          "description": "Current server resource representation (present on 409 conflict)"
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Non-blocking warning messages associated with response"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "title",
+                        "status"
+                      ],
+                      "description": "RFC 9457 Problem Details describing the validation error"
+                    }
+                  },
+                  "required": [
+                    "client_op_id",
+                    "status",
+                    "problem"
+                  ],
+                  "description": "Operation rejected outcome"
+                }
+              ],
+              "description": "Per-operation result outcome"
+            },
+            "description": "Ordered array of outcomes corresponding to requested ops"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Current server time in UTC ISO 8601",
+            "example": "2026-11-29T21:00:00Z"
+          }
+        },
+        "required": [
+          "results",
+          "server_time"
+        ],
+        "description": "Batch push execution outcome envelope"
+      },
+      "SyncPullQuery": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "default": 0,
+            "description": "Highest sequence number already received by client (default 0)",
+            "example": 10240
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 50,
+            "description": "Maximum changes to return (1-500, default 50)",
+            "example": 50
+          },
+          "entity_types": {
+            "type": "string",
+            "description": "Optional comma-separated entity types (diagnostic-only; mobile sync maintaining unified cursor must omit this)",
+            "example": "blood_pressure_reading,glucose_reading"
+          }
+        },
+        "description": "Sync pull query parameters"
+      },
+      "SyncChangeItem": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Monotonic sequence number of the change",
+            "example": 10240
+          },
+          "entity_type": {
+            "type": "string",
+            "description": "Domain entity type",
+            "example": "blood_pressure_reading"
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity UUID identifier",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ],
+            "description": "Sync mutation operation type",
+            "example": "upsert"
+          },
+          "version": {
+            "type": "integer",
+            "description": "Entity version at time of change",
+            "example": 1
+          },
+          "changed_at": {
+            "type": "string",
+            "description": "UTC ISO timestamp of the change",
+            "example": "2026-11-29T21:00:00Z"
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {},
+            "description": "Entity representation for upserts; null or omitted for deletes (tombstones)"
+          }
+        },
+        "required": [
+          "seq",
+          "entity_type",
+          "entity_id",
+          "op",
+          "version"
+        ],
+        "description": "Single change-log record returned in pull page"
+      },
+      "SyncPullResponse": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Monotonic sequence number of the change",
+                  "example": 10240
+                },
+                "entity_type": {
+                  "type": "string",
+                  "description": "Domain entity type",
+                  "example": "blood_pressure_reading"
+                },
+                "entity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Entity UUID identifier",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020"
+                },
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "upsert",
+                    "delete"
+                  ],
+                  "description": "Sync mutation operation type",
+                  "example": "upsert"
+                },
+                "version": {
+                  "type": "integer",
+                  "description": "Entity version at time of change",
+                  "example": 1
+                },
+                "changed_at": {
+                  "type": "string",
+                  "description": "UTC ISO timestamp of the change",
+                  "example": "2026-11-29T21:00:00Z"
+                },
+                "data": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "additionalProperties": {},
+                  "description": "Entity representation for upserts; null or omitted for deletes (tombstones)"
+                }
+              },
+              "required": [
+                "seq",
+                "entity_type",
+                "entity_id",
+                "op",
+                "version"
+              ],
+              "description": "Single change-log record returned in pull page"
+            },
+            "description": "Ordered changes where seq > requested cursor"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Cursor to supply in the subsequent pull request",
+            "example": 10241
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "True if additional changes remain beyond this page",
+            "example": false
+          }
+        },
+        "required": [
+          "changes",
+          "next_cursor",
+          "has_more"
+        ],
+        "description": "Sync pull response containing delta changes"
+      },
+      "SyncPull410Response": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "full_resync"
+            ],
+            "description": "Action client must take when cursor has been compacted",
+            "example": "full_resync"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "description": "HTTP 410 Gone response indicating client cursor is behind compaction horizon"
+      },
+      "SyncSourceStateRequest": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registered client UUID reporting source state",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "samsung_health",
+              "health_connect"
+            ],
+            "description": "Mobile health data platform source",
+            "example": "samsung_health"
+          },
+          "data_type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Data type identifier (e.g. blood_pressure, heart_rate, sleep)",
+            "example": "blood_pressure"
+          },
+          "permission_state": {
+            "type": "string",
+            "enum": [
+              "granted",
+              "denied",
+              "revoked"
+            ],
+            "description": "Permission state for data source",
+            "example": "granted"
+          },
+          "change_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1024,
+            "description": "Opaque platform changes token for telemetry"
+          },
+          "last_success_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of last successful ingestion from source",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "last_error_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 100,
+            "description": "Error code from last failed read attempt"
+          },
+          "last_error_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of last failed read attempt",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "coverage_start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Earliest data boundary synchronized",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "coverage_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Latest data boundary synchronized",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "required": [
+          "client_id",
+          "source",
+          "data_type",
+          "permission_state"
+        ],
+        "description": "Source state telemetry report payload"
+      },
+      "SyncSourceStateResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 UTC timestamp ending strictly in Z",
+            "example": "2026-11-28T02:35:00Z"
+          }
+        },
+        "required": [
+          "success",
+          "updated_at"
+        ],
+        "description": "Source state update acknowledgment"
+      },
+      "SyncClientStatusItem": {
+        "type": "object",
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Registered client UUID",
+            "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "web"
+            ],
+            "description": "Sync client platform identifier",
+            "example": "android"
+          },
+          "label": {
+            "type": "string",
+            "description": "Client device label",
+            "example": "Pixel 8 Pro"
+          },
+          "app_version": {
+            "type": "string",
+            "description": "Client application version",
+            "example": "1.0.0"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Timestamp when client was last seen by server",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "last_push_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Timestamp of latest push from this client",
+            "example": "2026-11-28T02:35:00Z"
+          },
+          "last_pull_cursor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Latest pull cursor recorded for this client",
+            "example": 10240
+          },
+          "applied_ops_7d": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count of applied ops in the last 7 days",
+            "example": 42
+          },
+          "duplicate_ops_7d": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count of duplicate ops in the last 7 days",
+            "example": 2
+          },
+          "rejected_ops_7d": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count of rejected ops in the last 7 days",
+            "example": 0
+          },
+          "dead_letter_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Count of dead-letter operations recorded",
+            "example": 0
+          }
+        },
+        "required": [
+          "client_id",
+          "platform",
+          "label",
+          "app_version",
+          "last_seen_at",
+          "last_push_at",
+          "last_pull_cursor",
+          "applied_ops_7d",
+          "duplicate_ops_7d",
+          "rejected_ops_7d",
+          "dead_letter_count"
+        ],
+        "description": "Sync status for an individual client installation"
+      },
+      "SyncStatusResponse": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "client_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Registered client UUID",
+                  "example": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001"
+                },
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "android",
+                    "web"
+                  ],
+                  "description": "Sync client platform identifier",
+                  "example": "android"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Client device label",
+                  "example": "Pixel 8 Pro"
+                },
+                "app_version": {
+                  "type": "string",
+                  "description": "Client application version",
+                  "example": "1.0.0"
+                },
+                "last_seen_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Timestamp when client was last seen by server",
+                  "example": "2026-11-28T02:35:00Z"
+                },
+                "last_push_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "Timestamp of latest push from this client",
+                  "example": "2026-11-28T02:35:00Z"
+                },
+                "last_pull_cursor": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "description": "Latest pull cursor recorded for this client",
+                  "example": 10240
+                },
+                "applied_ops_7d": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of applied ops in the last 7 days",
+                  "example": 42
+                },
+                "duplicate_ops_7d": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of duplicate ops in the last 7 days",
+                  "example": 2
+                },
+                "rejected_ops_7d": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of rejected ops in the last 7 days",
+                  "example": 0
+                },
+                "dead_letter_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Count of dead-letter operations recorded",
+                  "example": 0
+                }
+              },
+              "required": [
+                "client_id",
+                "platform",
+                "label",
+                "app_version",
+                "last_seen_at",
+                "last_push_at",
+                "last_pull_cursor",
+                "applied_ops_7d",
+                "duplicate_ops_7d",
+                "rejected_ops_7d",
+                "dead_letter_count"
+              ],
+              "description": "Sync status for an individual client installation"
+            },
+            "description": "Registered clients in caller workspace and their sync telemetry"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Current server time in UTC ISO 8601",
+            "example": "2026-11-29T21:00:00Z"
+          }
+        },
+        "required": [
+          "clients",
+          "server_time"
+        ],
+        "description": "Workspace sync diagnostics status summary"
       }
     },
     "parameters": {}
@@ -8471,6 +9690,310 @@
           },
           "404": {
             "description": "Exercise session not found (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/clients/register": {
+      "post": {
+        "operationId": "registerSyncClient",
+        "summary": "Register or re-register a mobile/web sync client",
+        "description": "Registers a client installation UUID for synchronization. Idempotently updates telemetry on same-workspace re-registration. Fails closed with 409 on cross-workspace ID collisions without leaking foreign workspace existence.",
+        "requestBody": {
+          "description": "Sync client registration payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sync client registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncRegisterResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict / Client ID collision (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed for registration fields (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/push": {
+      "post": {
+        "operationId": "processSyncPush",
+        "summary": "Process batch of mobile outbox mutations",
+        "description": "Executes up to 200 outbox operations in order within per-operation PostgreSQL savepoints. Returns per-operation outcomes (applied, duplicate, conflict, rejected). Replays cached outcomes for identical request hashes.",
+        "requestBody": {
+          "description": "Sync push request batch",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPushRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch execution outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPushResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not registered in workspace (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed for push request (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/pull": {
+      "get": {
+        "operationId": "getSyncPull",
+        "summary": "Pull delta changes from the server change log",
+        "description": "Fetches ordered changes where seq > cursor. Returns 410 Gone with {\"action\":\"full_resync\"} strictly when cursor < horizon_seq (ADR-018). Read is snapshot-consistent.",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "default": 0,
+              "description": "Highest sequence number already received by client (default 0)",
+              "example": 10240
+            },
+            "required": false,
+            "description": "Highest sequence number already received by client (default 0)",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50,
+              "description": "Maximum changes to return (1-500, default 50)",
+              "example": 50
+            },
+            "required": false,
+            "description": "Maximum changes to return (1-500, default 50)",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Optional comma-separated entity types (diagnostic-only; mobile sync maintaining unified cursor must omit this)",
+              "example": "blood_pressure_reading,glucose_reading"
+            },
+            "required": false,
+            "description": "Optional comma-separated entity types (diagnostic-only; mobile sync maintaining unified cursor must omit this)",
+            "name": "entity_types",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delta changes page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPullResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Client cursor is older than the compaction horizon (full resync required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncPull410Response"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed for query parameters (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/status": {
+      "get": {
+        "operationId": "getSyncStatus",
+        "summary": "Retrieve workspace sync telemetry and client diagnostics",
+        "description": "Returns sync status for all registered clients in the caller workspace, including 7-day op counts and latest push/pull cursor markers.",
+        "responses": {
+          "200": {
+            "description": "Sync status summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sync/source-state": {
+      "post": {
+        "operationId": "updateSourceSyncState",
+        "summary": "Update source sync telemetry and permission state",
+        "description": "Reports mobile data source status (Samsung Health, Health Connect) and permission state. Revocation updates telemetry; never deletes health data.",
+        "requestBody": {
+          "description": "Source state update payload",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncSourceStateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Source state telemetry updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncSourceStateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Client not registered in workspace (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed for source state payload (RFC 9457)",
             "content": {
               "application/problem+json": {
                 "schema": {
