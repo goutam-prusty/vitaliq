@@ -1,7 +1,7 @@
 # Project Status
 
-**Last updated:** 2026-11-29  
-**Updated by:** Google Antigravity (T-009 Sync and Change-Log Ingestion API)
+**Last updated:** 2026-11-30
+**Updated by:** Google Antigravity (T-010 Web Foundation)
 
 ## 1. Current phase
 
@@ -12,29 +12,27 @@
 - Task **T-004 (Authentication foundation and owner bootstrap)** is complete and accepted.
 - Task **T-005 (API Foundations)** is complete and accepted.
 
-**Milestone 2 — Core Data APIs (Completed).**
+**Milestone 2 — Core Data APIs (Completed & Accepted).**
 - Task **T-006 (Profile and devices API)** is complete and accepted.
-- Task **T-007 (Blood pressure and glucose API)** is complete and accepted in coordinator history.
-- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is formally accepted and merged into `main` (merge commit `3e63a553471d8ee8b1de6b4e05faa89617891e63`).
-- Task **T-009 (Sync and Change-Log Ingestion API)** is complete:
-  - Dedicated `sync_compaction_horizons` table and Drizzle migration `0003_organic_arachne.sql` per accepted ADR-018.
-  - Snapshot-consistent pull horizon check (HTTP 410 `{"action":"full_resync"}` strictly when `cursor < horizon_seq`).
-  - Outbox push engine with per-operation savepoints (`SAVEPOINT sync_op_i` / `ROLLBACK TO SAVEPOINT`) and per-workspace advisory lock (`pg_advisory_xact_lock(hashtext(workspaceId))`).
-  - Domain dispatch for all 6 entity types: blood pressure, glucose, body composition, sleep sessions, exercise sessions, and observations.
-  - Dedicated observation sync ingestion path with deterministic deduplication and change-log record.
-  - Client registration (`POST /api/v1/sync/clients/register`) with idempotent update on same-workspace re-registration and 409 conflict on cross-workspace ID collision.
-  - Source state tracking (`POST /api/v1/sync/source-state`) and client diagnostic status (`GET /api/v1/sync/status`).
-  - Monotonic programmatic compaction helper `compactWorkspaceChanges`.
-  - Strictly no background compaction cron/worker/scheduler (OD-13 remains Proposed/Open).
-  - OpenAPI 3.1.0 registry updated with 5 new operations (Operations 32–36); validated cleanly with `@redocly/cli` (0 errors, 0 warnings).
-  - Automated tests: 20 comprehensive PostgreSQL integration tests covering registration, isolation, savepoints, deduplication, tombstones, and ADR-018 compaction scenarios (S9, S9a–S9e), plus 12 contract tests. All monorepo tests pass (165 contract + 241 web).
+- Task **T-007 (Blood pressure and glucose API)** is complete and accepted.
+- Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is complete and accepted.
+- Task **T-009 (Sync and Change-Log Ingestion API)** is complete and accepted.
 
-**Milestone 3 — Web MVP (Next).**
-- Task **T-010 (Web dashboard, metric detail, and shell)** is ready to start.
+**Milestone 3 — Web MVP (In Progress).**
+- Task **T-010 (Web Foundation & Shell)** is complete:
+  - Responsive desktop-first shell layout with collapsible mobile drawer below 1024px.
+  - Public sign-in page (`/sign-in`) with credential form, generic authentication errors, and PostgreSQL rate-limit cooldown awareness.
+  - Server-side authenticated layout guard (`(app)/layout.tsx`) resolving session and workspace context via `resolveAuthContext` and redirecting unauthenticated requests to `/sign-in`.
+  - Typed API client (`apps/web/src/lib/api-client.ts`) with contract parsing, RFC 9457 Problem Details error mapping, and typed validation errors.
+  - Clinical-neutral theme baseline (CSS variables, light/dark neutral palette) and tabular numerals for metric displays.
+  - Shared health components (`MetricCard`, `ProvenanceBadge`, `ProvenanceSheet`, `EstimateBadge`, `MissingDataNote`, `EmptyState`) strictly enforcing `null ≠ 0` (rendering `"—"` with tooltip/accessible label).
+  - Date-range control with URL search params persistence (`7D`, `30D`, `90D`, `1Y`, `custom`) and "Compare to previous".
+  - Security headers and CSP enhancement in `next.config.ts` (strict CSP, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`).
+  - Automated tests: 27 new tests (6 health component tests with Axe checks, 4 date-range picker tests with Axe checks, 6 API client tests, 9 date-range parsing tests, 2 security header tests) and 1 comprehensive Playwright E2E smoke test covering sign-in, navigation, accessibility, and sign-out. All 433 monorepo tests pass (165 contract + 268 web).
 
 ## 2. Reality check (what is NOT done)
 
-- Tasks T-010 through T-028 are not started.
+- Tasks T-011 through T-028 are not started.
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -87,8 +85,8 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | Milestone | Status | Details |
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
-| **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted & merged into main (`3e63a55`)**; **T-009 completed**. |
-| M3 Web MVP (T-010–T-012) | Next | T-010 ready for owner authorization. |
+| **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted**; **T-009 accepted**. |
+| **M3 Web MVP (T-010–T-012)** | **In progress** | **T-010 complete**; T-011 ready to start. |
 | M4 Android offline (T-013–T-015) | Not started | |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
 | M6 Device sources (T-021–T-024) | Not started (gated) | |
@@ -104,5 +102,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Await owner review and formal acceptance of **T-009 Sync and Change-Log Ingestion API**.
-2. Prepare authorization for **T-010 Web Dashboard and Shell** upon acceptance of T-009.
+1. Await owner review and formal acceptance of **T-010 Web Foundation**.
+2. Authorize **T-011 Web BP and Glucose Screens** upon acceptance of T-010.

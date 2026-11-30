@@ -41,7 +41,7 @@ app/
   api/auth/[...all]/route.ts       Better Auth handler
   api/v1/**/route.ts               REST API
 ```
-Route protection: `(app)/layout` checks session server-side and redirects; `middleware` only does coarse cookie-presence redirects (not authorization). **Authorization always happens in the data layer/API handlers.**
+Route protection & security: `(app)/layout.tsx` performs server-side session and active-workspace validation via `resolveAuthContext` and redirects unauthenticated or unauthorized users to `/sign-in`. Request-level dynamic Content-Security-Policy (CSP) with per-request nonce generation and baseline security headers are handled by Next.js 16 `src/proxy.ts`. Coarse proxy-level checks are not an authorization boundary; **authorization must always be enforced in the data layer/API handlers.**
 
 ## 4. Data fetching
 

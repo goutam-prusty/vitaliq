@@ -5,7 +5,7 @@ _Your health. Your data. Your insights._
 
 Production domain (planned): `health.goutamprusty.com`
 
-> **Status: Foundation Phase (T-001 Complete).** Monorepo skeleton initialized with Next.js App Router (`apps/web`), shared contracts foundation (`packages/contracts`), quality tooling, strict TypeScript, and CI workflow. No database migrations, authentication, or hardware integrations exist yet. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+> **Status: Web MVP Phase (T-010 Complete).** Milestone 1 (Foundation) and Milestone 2 (Core Data APIs) are complete and accepted. Task T-010 (Web Foundation & Shell) is implemented with responsive navigation shell, Better Auth sign-in/out, authenticated layout guard, typed API client, clinical-neutral theme tokens, shared health components, date-range URL state, CSP/security headers, and Playwright smoke journeys. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
 
 ---
 

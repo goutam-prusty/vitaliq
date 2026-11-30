@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm --recursive run typecheck",
     "test": "pnpm --recursive run test",
+    "test:e2e": "pnpm --filter @vitaliq/web test:e2e",
     "openapi:generate": "pnpm --filter @vitaliq/contracts openapi:generate",
     "openapi:validate": "pnpm --filter @vitaliq/contracts openapi:validate",
     "db:generate": "pnpm --filter @vitaliq/web db:generate",

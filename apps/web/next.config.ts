@@ -2,6 +2,12 @@ import type { NextConfig } from 'next';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+/**
+ * Baseline static security headers registered for all routes.
+ * Content-Security-Policy (CSP) with dynamic per-request nonces is
+ * handled exclusively in src/proxy.ts to prevent duplicate header
+ * emission or conflicting policy intersections.
+ */
 export function getSecurityHeaders(production: boolean) {
   return [
     {
@@ -14,7 +20,7 @@ export function getSecurityHeaders(production: boolean) {
     },
     {
       key: 'Referrer-Policy',
-      value: 'strict-origin-when-cross-origin',
+      value: 'no-referrer',
     },
     {
       key: 'Permissions-Policy',

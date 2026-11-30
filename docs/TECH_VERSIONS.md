@@ -42,8 +42,8 @@
 
 | Technology | Selected / Pinned Version | Status / Channel | Verification Date | Official Source | Compatibility & Notes |
 |---|---|---|---|---|---|
-| **Better Auth** | `1.7.28` | Stable (`latest`) | 2026-11-28 | `registry.npmjs.org/better-auth` | Released 2026-11-24. Avoids beta `1.8.0-beta.11`. Peer dependencies explicitly verified: `next: "^14.0.0 || ^15.0.0 || ^16.0.0"`, `react: "^18.0.0 || ^19.0.0"`, `drizzle-orm: "^0.45.2 || >=1.0.0-rc.1 <2.0.0"`, `drizzle-kit: ">=0.31.4"`. Built-in dependency: `zod: "^4.5.4"`. |
-| **Better Auth Drizzle Adapter** | `1.7.28` (`@better-auth/drizzle-adapter`) | Stable (`latest`) | 2026-11-28 | `registry.npmjs.org/@better-auth/drizzle-adapter` | Released 2026-11-24. Peer dependencies: `drizzle-orm: "^0.45.2 || >=1.0.0-rc.1 <2.0.0"`, `@better-auth/core: "^1.7.28"`. Verified drop-in compatibility with Drizzle ORM `0.45.4`. |
+| **Better Auth** | `1.7.29` (previously evaluated as `1.7.28`) | Stable (`latest`) | 2026-11-30 | `registry.npmjs.org/better-auth` | Installed in `apps/web`. Peer dependencies explicitly verified: `next: "^14.0.0 || ^15.0.0 || ^16.0.0"`, `react: "^18.0.0 || ^19.0.0"`, `drizzle-orm: "^0.45.2 || >=1.0.0-rc.1 <2.0.0"`, `drizzle-kit: ">=0.31.4"`. Built-in dependency: `zod: "^4.5.4"`. |
+| **Better Auth Drizzle Adapter** | `1.7.29` (`@better-auth/drizzle-adapter`) | Stable (`latest`) | 2026-11-30 | `registry.npmjs.org/@better-auth/drizzle-adapter` | Peer dependencies: `drizzle-orm: "^0.45.2 || >=1.0.0-rc.1 <2.0.0"`, `@better-auth/core: "^1.7.29"`. Verified drop-in compatibility with Drizzle ORM `0.45.4`. |
 
 ---
 
@@ -68,7 +68,29 @@
 
 ---
 
-## 7. Compatibility Matrix Summary
+## 7. Web UI & Testing Tooling Baseline (T-010)
+
+| Tool / Library | Selected / Pinned Version | Purpose & Notes |
+|---|---|---|
+| **Tailwind CSS** | `4.3.5` (`tailwindcss`) | Modern CSS framework. |
+| **@tailwindcss/postcss** | `4.3.5` | PostCSS plugin for Tailwind CSS v4. |
+| **PostCSS** | `8.5.34` | CSS transformation engine. |
+| **clsx** | `2.1.1` | Class name combination utility. |
+| **tailwind-merge** | `3.7.1` | Conflict-free Tailwind class merger. |
+| **lucide-react** | `1.83.0` | Accessible SVG icon suite. |
+| **Radix UI Primitives** | `@radix-ui/react-dialog: 1.3.1`, `@radix-ui/react-dropdown-menu: 2.2.1`, `@radix-ui/react-slot: 1.5.0`, `@radix-ui/react-tooltip: 1.4.1` | Unstyled accessible primitives compatible with React 19. |
+| **@testing-library/react** | `16.3.3` | React 19-compatible component testing utilities. |
+| **@testing-library/dom** | `10.4.2` | DOM testing utilities for React Testing Library. |
+| **happy-dom** | `21.0.4` | Lightweight DOM environment for Vitest component tests. |
+| **vitest-axe** | `0.1.0` | Vitest matchers for automated axe accessibility assertions. |
+| **axe-core** | `4.14.1` | Accessibility engine for WCAG 2.2 AA testing. |
+| **@playwright/test** | `1.65.1` | End-to-end browser smoke test runner. |
+| **@axe-core/playwright** | `4.14.1` | Automated axe accessibility testing integration for Playwright. |
+| **@vitejs/plugin-react** | `6.3.0` | Vite plugin enabling React 19 JSX transformation in Vitest. |
+
+---
+
+## 8. Compatibility Matrix Summary
 
 ```
 Node.js v24.22.3 (Host) / v26.13.1 (LTS)
@@ -77,16 +99,18 @@ Node.js v24.22.3 (Host) / v26.13.1 (LTS)
        │    ├── React 19.3.1 + React DOM 19.3.1 (peer satisfied: ^19.0.0)
        │    ├── TypeScript 5.9.3 (strict mode enabled; satisfies typescript-eslint <6.1.0)
        │    └── server-only 0.0.1 (server boundary guard)
-       ├── Drizzle ORM 0.45.4 + Drizzle Kit 0.31.11 (ready for T-003)
+       ├── Drizzle ORM 0.45.4 + Drizzle Kit 0.31.11
        │    └── @neondatabase/serverless 1.2.2
-       ├── Better Auth 1.7.28 (ready for T-004)
+       ├── Better Auth 1.7.29
        │    ├── Next.js peer satisfied (^16.0.0)
        │    ├── React peer satisfied (^19.0.0)
        │    ├── Drizzle ORM peer satisfied (^0.45.2)
        │    └── Drizzle Kit peer satisfied (>=0.31.4)
+       ├── Tailwind CSS 4.3.5 + Radix UI Primitives (React 19 compatible)
+       ├── Playwright 1.65.1 + axe-core 4.14.1 (E2E smoke & accessibility)
        └── Zod 4.6.7
             ├── Better Auth runtime dependency satisfied (^4.5.4)
-            └── @asteasolutions/zod-to-openapi 9.1.0 peer satisfied (^4.0.0, ready for T-002)
+            └── @asteasolutions/zod-to-openapi 9.1.0 peer satisfied (^4.0.0)
 ```
 
 No peer dependency conflicts, canary packages, or unreleased betas exist in this baseline.
