@@ -5,7 +5,7 @@ _Your health. Your data. Your insights._
 
 Production domain (planned): `health.goutamprusty.com`
 
-> **Status: Web MVP Phase (T-010 Complete).** Milestone 1 (Foundation) and Milestone 2 (Core Data APIs) are complete and accepted. Task T-010 (Web Foundation & Shell) is implemented with responsive navigation shell, Better Auth sign-in/out, authenticated layout guard, typed API client, clinical-neutral theme tokens, shared health components, date-range URL state, CSP/security headers, and Playwright smoke journeys. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
+> **Status: Web MVP Phase (T-011 Complete).** Milestone 1 (Foundation) and Milestone 2 (Core Data APIs) are complete and accepted. Task T-010 (Web Foundation & Shell) and Task T-011 (Web Blood Pressure & Glucose Screens) are implemented with responsive navigation shell, Better Auth sign-in/out, authenticated layout guard, typed API client, clinical-neutral theme tokens, shared health components, date-range URL state, CSP/security headers, Blood Pressure capture/history/sessions/charts, Glucose capture/history/charts/unit conversion, and Playwright E2E journeys. See [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md).
 
 ---
 
