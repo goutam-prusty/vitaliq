@@ -1,0 +1,17 @@
+{
+  "results": [
+    {
+      "client_op_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010",
+      "status": "applied",
+      "entity_version": 1,
+      "seq": 10231
+    },
+    {
+      "client_op_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0011",
+      "status": "applied",
+      "entity_version": 3,
+      "seq": 10232
+    }
+  ],
+  "server_time": "2026-11-29T21:00:00Z"
+}

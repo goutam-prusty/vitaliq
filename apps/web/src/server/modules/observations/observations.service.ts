@@ -481,3 +481,44 @@ export async function getObservations(
     data,
   };
 }
+
+/**
+ * Retrieves a single active or deleted observation by ID.
+ */
+export async function getObservationById(
+  dbOrTx: DatabaseOrTransaction,
+  workspaceId: string,
+  id: string,
+): Promise<ObservationResponse | null> {
+  const [row] = await dbOrTx
+    .select()
+    .from(observations)
+    .where(and(eq(observations.id, id), eq(observations.workspaceId, workspaceId)))
+    .limit(1);
+
+  if (!row) return null;
+
+  const [sourceRow] = await dbOrTx
+    .select({ sourceType: dataSources.sourceType, displayName: dataSources.displayName })
+    .from(dataSources)
+    .where(and(eq(dataSources.id, row.sourceId), eq(dataSources.workspaceId, workspaceId)))
+    .limit(1);
+
+  let deviceRow: { id: string; kind: string; manufacturer: string; model: string } | undefined;
+  if (row.deviceId) {
+    const [dev] = await dbOrTx
+      .select({
+        id: devices.id,
+        kind: devices.kind,
+        manufacturer: devices.manufacturer,
+        model: devices.model,
+      })
+      .from(devices)
+      .where(and(eq(devices.id, row.deviceId), eq(devices.workspaceId, workspaceId)))
+      .limit(1);
+    deviceRow = dev;
+  }
+
+  return mapObservationRow(row, sourceRow, deviceRow);
+}
+

@@ -141,6 +141,7 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
       'audit_log',
       'revisions',
       'http_idempotency_keys',
+      'sync_compaction_horizons',
     ];
 
     for (const expected of expectedTables) {
@@ -999,12 +1000,15 @@ describe('PostgreSQL Database Foundation and Core Schema Integration Tests', () 
       await expect(runMigrations({ connectionString: tempConnString })).resolves.not.toThrow();
 
       const tempPool = new pg.Pool({ connectionString: tempConnString });
-      const res = await tempPool.query<{ count: string }>(
-        "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
-      );
-      assertDefined(res.rows[0]);
-      expect(Number(res.rows[0].count)).toBe(28);
-      await tempPool.end();
+      try {
+        const res = await tempPool.query<{ count: string }>(
+          "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+        );
+        assertDefined(res.rows[0]);
+        expect(Number(res.rows[0].count)).toBe(29);
+      } finally {
+        await tempPool.end();
+      }
     } finally {
       const cleanupClient = new pg.Client({
         connectionString: 'postgresql://postgres:postgres@127.0.0.1:5433/postgres',

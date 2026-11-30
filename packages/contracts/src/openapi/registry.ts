@@ -106,6 +106,24 @@ import {
   exerciseSessionCollectionResponseSchema,
 } from '../domain/exercise.ts';
 
+import {
+  syncPlatformSchema,
+  syncRegisterRequestSchema,
+  syncRegisterResponseSchema,
+  syncPushOpSchema,
+  syncPushRequestSchema,
+  syncPushResultItemSchema,
+  syncPushResponseSchema,
+  syncPullQuerySchema,
+  syncChangeItemSchema,
+  syncPullResponseSchema,
+  syncPull410ResponseSchema,
+  syncSourceStateRequestSchema,
+  syncSourceStateResponseSchema,
+  syncClientStatusItemSchema,
+  syncStatusResponseSchema,
+} from '../domain/sync.ts';
+
 /**
  * Creates and configures the OpenAPIRegistry with shared components
  * and the documented PUT /api/v1/.../{id} routes.
@@ -290,6 +308,23 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
     'ExerciseSessionCollectionResponse',
     exerciseSessionCollectionResponseSchema,
   );
+
+  // Register sync component schemas
+  registry.register('SyncPlatform', syncPlatformSchema);
+  const SyncRegisterRequest = registry.register('SyncRegisterRequest', syncRegisterRequestSchema);
+  const SyncRegisterResponse = registry.register('SyncRegisterResponse', syncRegisterResponseSchema);
+  registry.register('SyncPushOp', syncPushOpSchema);
+  const SyncPushRequest = registry.register('SyncPushRequest', syncPushRequestSchema);
+  registry.register('SyncPushResultItem', syncPushResultItemSchema);
+  const SyncPushResponse = registry.register('SyncPushResponse', syncPushResponseSchema);
+  registry.register('SyncPullQuery', syncPullQuerySchema);
+  registry.register('SyncChangeItem', syncChangeItemSchema);
+  const SyncPullResponse = registry.register('SyncPullResponse', syncPullResponseSchema);
+  const SyncPull410Response = registry.register('SyncPull410Response', syncPull410ResponseSchema);
+  const SyncSourceStateRequest = registry.register('SyncSourceStateRequest', syncSourceStateRequestSchema);
+  const SyncSourceStateResponse = registry.register('SyncSourceStateResponse', syncSourceStateResponseSchema);
+  registry.register('SyncClientStatusItem', syncClientStatusItemSchema);
+  const SyncStatusResponse = registry.register('SyncStatusResponse', syncStatusResponseSchema);
 
   // Path parameter schema for PUT /api/v1/blood-pressure-readings/{id}
   const bpPathParams = z.object({
@@ -1838,6 +1873,246 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
       },
       404: {
         description: 'Exercise session not found (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 32: POST /api/v1/sync/clients/register (API_SPECIFICATION.md §9.2)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/sync/clients/register',
+    operationId: 'registerSyncClient',
+    summary: 'Register or re-register a mobile/web sync client',
+    description:
+      'Registers a client installation UUID for synchronization. Idempotently updates telemetry on same-workspace re-registration. Fails closed with 409 on cross-workspace ID collisions without leaking foreign workspace existence.',
+    request: {
+      body: {
+        description: 'Sync client registration payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: SyncRegisterRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Sync client registered successfully',
+        content: {
+          'application/json': {
+            schema: SyncRegisterResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      409: {
+        description: 'Conflict / Client ID collision (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed for registration fields (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 33: POST /api/v1/sync/push (API_SPECIFICATION.md §9.3)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/sync/push',
+    operationId: 'processSyncPush',
+    summary: 'Process batch of mobile outbox mutations',
+    description:
+      'Executes up to 200 outbox operations in order within per-operation PostgreSQL savepoints. Returns per-operation outcomes (applied, duplicate, conflict, rejected). Replays cached outcomes for identical request hashes.',
+    request: {
+      body: {
+        description: 'Sync push request batch',
+        required: true,
+        content: {
+          'application/json': {
+            schema: SyncPushRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Batch execution outcomes',
+        content: {
+          'application/json': {
+            schema: SyncPushResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Client not registered in workspace (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed for push request (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 34: GET /api/v1/sync/pull (API_SPECIFICATION.md §9.4, ADR-018)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/sync/pull',
+    operationId: 'getSyncPull',
+    summary: 'Pull delta changes from the server change log',
+    description:
+      'Fetches ordered changes where seq > cursor. Returns 410 Gone with {"action":"full_resync"} strictly when cursor < horizon_seq (ADR-018). Read is snapshot-consistent.',
+    request: {
+      query: syncPullQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Delta changes page',
+        content: {
+          'application/json': {
+            schema: SyncPullResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      410: {
+        description: 'Client cursor is older than the compaction horizon (full resync required)',
+        content: {
+          'application/json': {
+            schema: SyncPull410Response,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed for query parameters (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 35: GET /api/v1/sync/status (API_SPECIFICATION.md §9.9)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/sync/status',
+    operationId: 'getSyncStatus',
+    summary: 'Retrieve workspace sync telemetry and client diagnostics',
+    description:
+      'Returns sync status for all registered clients in the caller workspace, including 7-day op counts and latest push/pull cursor markers.',
+    responses: {
+      200: {
+        description: 'Sync status summary',
+        content: {
+          'application/json': {
+            schema: SyncStatusResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 36: POST /api/v1/sync/source-state (API_SPECIFICATION.md §9.8)
+  registry.registerPath({
+    method: 'post',
+    path: '/api/v1/sync/source-state',
+    operationId: 'updateSourceSyncState',
+    summary: 'Update source sync telemetry and permission state',
+    description:
+      'Reports mobile data source status (Samsung Health, Health Connect) and permission state. Revocation updates telemetry; never deletes health data.',
+    request: {
+      body: {
+        description: 'Source state update payload',
+        required: true,
+        content: {
+          'application/json': {
+            schema: SyncSourceStateRequest,
+          },
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: 'Source state telemetry updated',
+        content: {
+          'application/json': {
+            schema: SyncSourceStateResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      404: {
+        description: 'Client not registered in workspace (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed for source state payload (RFC 9457)',
         content: {
           'application/problem+json': {
             schema: ProblemDetails,

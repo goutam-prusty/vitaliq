@@ -55,3 +55,6 @@ export * from './domain/sleep';
 
 // Domain: Exercise
 export * from './domain/exercise';
+
+// Domain: Sync
+export * from './domain/sync';

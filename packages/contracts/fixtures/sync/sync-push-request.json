@@ -1,0 +1,29 @@
+{
+  "client_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001",
+  "ops": [
+    {
+      "client_op_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0010",
+      "entity_type": "blood_pressure_reading",
+      "entity_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020",
+      "op": "upsert",
+      "base_version": null,
+      "client_created_at": "2026-11-29T20:59:00Z",
+      "data": {
+        "systolic_mmhg": 120,
+        "diastolic_mmhg": 80,
+        "pulse_bpm": 70,
+        "measured_at": "2026-11-29T20:55:00Z",
+        "tz_offset_minutes": 330,
+        "tz_id": "Asia/Kolkata",
+        "local_date": "2026-11-30"
+      }
+    },
+    {
+      "client_op_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0011",
+      "entity_type": "glucose_reading",
+      "entity_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0021",
+      "op": "delete",
+      "base_version": 2
+    }
+  ]
+}

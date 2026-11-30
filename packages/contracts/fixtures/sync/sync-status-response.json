@@ -1,0 +1,18 @@
+{
+  "clients": [
+    {
+      "client_id": "0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001",
+      "platform": "android",
+      "label": "Pixel 8 Pro",
+      "app_version": "1.0.0",
+      "last_seen_at": "2026-11-29T20:55:00Z",
+      "last_push_at": "2026-11-29T20:50:00Z",
+      "last_pull_cursor": 10240,
+      "applied_ops_7d": 15,
+      "duplicate_ops_7d": 2,
+      "rejected_ops_7d": 0,
+      "dead_letter_count": 0
+    }
+  ],
+  "server_time": "2026-11-29T21:00:00Z"
+}
