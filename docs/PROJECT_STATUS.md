@@ -1,7 +1,7 @@
 # Project Status
 
-**Last updated:** 2026-11-30
-**Updated by:** Google Antigravity (T-011 Web Blood Pressure & Glucose Screens)
+**Last updated:** 2026-12-01
+**Updated by:** Google Antigravity (T-012 Owner Acceptance)
 
 ## 1. Current phase
 
@@ -18,39 +18,36 @@
 - Task **T-008 (Observations, Body Composition, Sleep, & Exercise API)** is complete and accepted.
 - Task **T-009 (Sync and Change-Log Ingestion API)** is complete and accepted.
 
-**Milestone 3 — Web MVP (In Progress).**
-- Task **T-010 (Web Foundation & Shell)** is complete:
-  - Responsive desktop-first shell layout with collapsible mobile drawer below 1024px.
-  - Public sign-in page (`/sign-in`) with credential form, generic authentication errors, and PostgreSQL rate-limit cooldown awareness.
-  - Server-side authenticated layout guard (`(app)/layout.tsx`) resolving session and workspace context via `resolveAuthContext` and redirecting unauthenticated requests to `/sign-in`.
-  - Typed API client (`apps/web/src/lib/api-client.ts`) with contract parsing, RFC 9457 Problem Details error mapping, and typed validation errors.
-  - Clinical-neutral theme baseline (CSS variables, light/dark neutral palette) and tabular numerals for metric displays.
-  - Shared health components (`MetricCard`, `ProvenanceBadge`, `ProvenanceSheet`, `EstimateBadge`, `MissingDataNote`, `EmptyState`) strictly enforcing `null ≠ 0` (rendering `"—"` with tooltip/accessible label).
-  - Date-range control with URL search params persistence (`7D`, `30D`, `90D`, `1Y`, `custom`) and "Compare to previous".
-  - Security headers and CSP enhancement in `next.config.ts` (strict CSP, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `frame-ancestors 'none'`).
-  - Automated tests: 27 new tests (6 health component tests with Axe checks, 4 date-range picker tests with Axe checks, 6 API client tests, 9 date-range parsing tests, 2 security header tests) and 1 comprehensive Playwright E2E smoke test covering sign-in, navigation, accessibility, and sign-out. All 433 monorepo tests pass (165 contract + 268 web).
-- Task **T-011 (Web Blood Pressure & Glucose Screens)** is complete:
-  - Blood Pressure Screen per UI/UX spec §4.3:
-    - History list grouped by calendar day and sessions with computed session averages prominently labeled.
-    - Add / edit / repeat measurement form dialogs with client-generated RFC 9562 UUIDv7 IDs, inline non-blocking soft warnings, optimistic concurrency handling (`base_version`), and duplicate submission prevention.
-    - Session repeat workflow: automatically pre-populates session ID and increments session index according to contract rules.
-    - Session detail dialog presenting individual readings and computed session averages.
-    - Reading detail dialog displaying calculated hemodynamics (MAP, pulse pressure) and provenance metadata.
-    - Paired systolic/diastolic SVG trend line chart with optional pulse and accessible table fallback (`WCAG 2.5.3` compliant).
-    - Soft delete workflow with confirmation modal.
-  - Glucose Screen per UI/UX spec §4.4:
-    - History list and trend line chart with context filtering (`all`, `fasting`, `before_meal`, `after_meal`, `bedtime`, `other`) and accessible table fallback.
-    - Add / edit dialog supporting mg/dL and mmol/L input with live canonical conversion preview (18.0156 factor, half-up rounding to 2 decimals) and conditional `minutes_after_meal` field for after-meal context.
-    - Detail dialog displaying both original entered value & unit and authoritative canonical value in mg/dL.
-    - Screen display unit toggle (mg/dL vs mmol/L) utilizing user's profile display unit preference where available without mutating stored values.
-    - Edit and soft-delete workflows.
-  - Timezone Correctness:
-    - Timezone-aware date and time handling across local/UTC boundaries (verified across `Asia/Kolkata`, `America/New_York`, and `UTC`).
-    - Consistent `local_date`, `tz_offset_minutes`, and UTC ISO-8601 timestamps passing strict contract validation.
-  - Automated tests & Verification:
-    - 31 new unit and component tests (10 BP component tests with Axe checks, 8 Glucose component tests with Axe checks, 2 UUID tests, 6 Timezone boundary tests, and 5 UI primitives/shared components).
-    - 4 Playwright E2E tests covering all 9 required journeys: complete BP lifecycle (create, repeat session, detail, edit, delete, axe), complete Glucose lifecycle (create in mmol/L, canonical detail, unit toggle, edit, delete, axe), validation/soft warnings/timezone boundary handling, and strict CSP smoke test.
-    - Monorepo test suite: All 464 tests pass across 47 test files (165 contract + 299 web).
+**Milestone 3 — Web MVP (Complete & Accepted).**
+- Task **T-010 (Web Foundation & Shell)** is complete and accepted.
+- Task **T-011 (Web Blood Pressure & Glucose Screens)** is complete and accepted.
+- Task **T-012 (Dashboard v1 & Overview Screen)** is complete and owner-accepted (2026-12-01; planned visual review deferred, pending commit/merge to `main`):
+  - Dashboard Read Model & Route:
+    - Route `GET /api/v1/dashboard/overview?range&from&to&compare` fully implemented with workspace scoping, RFC 9457 problem details, and `Cache-Control: private, no-store`.
+    - Typed domain schemas registered in `@vitaliq/contracts` with OpenAPI specification generated.
+    - Read model composes existing domain services (`profile`, `bodyComposition`, `bloodPressure`, `glucose`, `observations`, `sleep`, `exercise`, `source_sync_state`) without duplicating queries.
+  - Historical BMI Correctness:
+    - Calculated exclusively by backend read model using profile version height in effect on measurement date (`local_date`).
+    - Measurement preceding earliest profile version produces `null` BMI without future backfilling.
+    - Distinct `Calculated` badge rendered alongside BMI values in the UI; strictly clinical-neutral without classification or risk scores.
+  - UI Specification §4.1 Content & Cards:
+    - Overview cards in exact default order: Weight & BMI, Body fat/composition, Blood pressure (latest + 7-day avg), Glucose (latest + context), Resting HR, Steps (today vs goal), Sleep (last night completed session), Exercise, SpO2, and Nutrition today (unsupported placeholder scheduled for T-016/T-017).
+    - Availability states: `available`, `no_data`, `permission_revoked`, `unsupported`. Missing cards collapse under a "Not Available" section rather than showing fabricated zeros.
+    - Strict `null ≠ 0` policy enforced across all cards and displays.
+  - Gap-Aware Trends & Charts:
+    - Native SVG segmented path rendering preserving absent days as true visual gaps without zero-filling or synthetic interpolation.
+    - Accessible semantic table fallback with em-dash (`—`) for missing days (`WCAG 2.5.3` Label in Name compliant).
+  - Period-over-Period Comparison:
+    - `calculatePreviousDateBounds` ensures equal duration, non-overlapping bounds across month and leap-year boundaries.
+    - Safe percentage delta calculations showing `No baseline` when previous value is missing or zero.
+  - Bottom Sections:
+    - Chronological Recent Entries across multiple health domains.
+    - Data Freshness card presenting connected sources and sync timestamps.
+  - Automated Tests & Verification:
+    - Contracts: 8 new unit tests in `dashboard.test.ts`.
+    - Web: 14 database integration tests in `dashboard.integration.test.ts`, 7 component tests with Axe checks in `dashboard-components.component.test.tsx`, 13 date-range calculation tests.
+    - Playwright E2E: 8 comprehensive end-to-end tests in `dashboard.spec.ts` (12 total in web suite).
+    - Monorepo test suite: All 497 automated tests pass across 50 test files (173 contract + 324 web).
 
 ## 2. Reality check (what is NOT done)
 
@@ -108,8 +105,8 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 |---|---|---|
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
 | **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted**; **T-009 accepted**. |
-| **M3 Web MVP (T-010–T-012)** | **In progress** | **T-010 complete**; **T-011 complete**; T-012 ready to start. |
-| M4 Android offline (T-013–T-015) | Not started | |
+| **M3 Web MVP (T-010–T-012)** | **Complete** | **T-010 accepted**; **T-011 accepted**; **T-012 accepted (visual review deferred; pending commit/merge to `main`)**. |
+| M4 Android offline (T-013–T-015) | Blocked (pending T-012 commit/merge) | Awaits T-012 commit/merge into `main` before T-013 is started. |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
 | M6 Device sources (T-021–T-024) | Not started (gated) | |
 | M7 Release (T-025–T-028) | Not started | |
@@ -124,5 +121,5 @@ Phase 2/Future items per PRODUCT_REQUIREMENTS §6 and ROADMAP §6–7.
 
 ## 10. Next action
 
-1. Await owner review and formal acceptance of **T-011 Web Blood Pressure and Glucose Screens**.
-2. Authorize **T-012 Web Dashboard & Overview Screen** upon acceptance of T-011.
+1. Await owner review and formal acceptance of **T-012 Dashboard v1 & Overview Screen**.
+2. Authorize **T-013 Android foundation** upon acceptance of T-012.

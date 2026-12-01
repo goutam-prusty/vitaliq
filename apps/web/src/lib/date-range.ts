@@ -132,7 +132,36 @@ export function calculateDateBounds(
 }
 
 /**
+ * Calculates the immediately preceding equivalent period for comparison.
+ * - Current and previous periods have equal durations (inclusive day count).
+ * - Avoids overlap: previous_to is immediately prior to current_from (current_from - 1 day).
+ * - Handles leap years and month/year boundaries deterministically via UTC date math.
+ */
+export function calculatePreviousDateBounds(
+  currentFrom: string,
+  currentTo: string,
+): { from: string; to: string } {
+  const fromMs = Date.parse(`${currentFrom}T00:00:00Z`);
+  const toMs = Date.parse(`${currentTo}T00:00:00Z`);
+  const oneDayMs = 86400000;
+
+  // Inclusive day count of current period
+  const durationDays = Math.max(1, Math.round((toMs - fromMs) / oneDayMs) + 1);
+
+  // previous_to is currentFrom - 1 day
+  const prevToDate = new Date(fromMs - oneDayMs);
+  // previous_from is prevToDate - (durationDays - 1) days
+  const prevFromDate = new Date(prevToDate.getTime() - (durationDays - 1) * oneDayMs);
+
+  return {
+    from: formatDateToIso(prevFromDate),
+    to: formatDateToIso(prevToDate),
+  };
+}
+
+/**
  * Serializes DateRangeState into a clean URLSearchParams instance.
+
  */
 export function serializeDateRangeParams(state: DateRangeState): URLSearchParams {
   const params = new URLSearchParams();

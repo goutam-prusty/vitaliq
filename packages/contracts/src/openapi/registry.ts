@@ -124,6 +124,12 @@ import {
   syncStatusResponseSchema,
 } from '../domain/sync.ts';
 
+import {
+  dashboardMetricAvailabilitySchema,
+  dashboardOverviewQuerySchema,
+  dashboardOverviewResponseSchema,
+} from '../domain/dashboard.ts';
+
 /**
  * Creates and configures the OpenAPIRegistry with shared components
  * and the documented PUT /api/v1/.../{id} routes.
@@ -312,7 +318,10 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
   // Register sync component schemas
   registry.register('SyncPlatform', syncPlatformSchema);
   const SyncRegisterRequest = registry.register('SyncRegisterRequest', syncRegisterRequestSchema);
-  const SyncRegisterResponse = registry.register('SyncRegisterResponse', syncRegisterResponseSchema);
+  const SyncRegisterResponse = registry.register(
+    'SyncRegisterResponse',
+    syncRegisterResponseSchema,
+  );
   registry.register('SyncPushOp', syncPushOpSchema);
   const SyncPushRequest = registry.register('SyncPushRequest', syncPushRequestSchema);
   registry.register('SyncPushResultItem', syncPushResultItemSchema);
@@ -321,10 +330,24 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
   registry.register('SyncChangeItem', syncChangeItemSchema);
   const SyncPullResponse = registry.register('SyncPullResponse', syncPullResponseSchema);
   const SyncPull410Response = registry.register('SyncPull410Response', syncPull410ResponseSchema);
-  const SyncSourceStateRequest = registry.register('SyncSourceStateRequest', syncSourceStateRequestSchema);
-  const SyncSourceStateResponse = registry.register('SyncSourceStateResponse', syncSourceStateResponseSchema);
+  const SyncSourceStateRequest = registry.register(
+    'SyncSourceStateRequest',
+    syncSourceStateRequestSchema,
+  );
+  const SyncSourceStateResponse = registry.register(
+    'SyncSourceStateResponse',
+    syncSourceStateResponseSchema,
+  );
   registry.register('SyncClientStatusItem', syncClientStatusItemSchema);
   const SyncStatusResponse = registry.register('SyncStatusResponse', syncStatusResponseSchema);
+
+  // Register dashboard component schemas
+  registry.register('DashboardMetricAvailability', dashboardMetricAvailabilitySchema);
+  registry.register('DashboardOverviewQuery', dashboardOverviewQuerySchema);
+  const DashboardOverviewResponse = registry.register(
+    'DashboardOverviewResponse',
+    dashboardOverviewResponseSchema,
+  );
 
   // Path parameter schema for PUT /api/v1/blood-pressure-readings/{id}
   const bpPathParams = z.object({
@@ -2113,6 +2136,45 @@ export function createOpenApiRegistry(): OpenAPIRegistry {
       },
       422: {
         description: 'Validation failed for source state payload (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+    },
+  });
+
+  // Operation 37: GET /api/v1/dashboard/overview (API_SPECIFICATION.md §6.9)
+  registry.registerPath({
+    method: 'get',
+    path: '/api/v1/dashboard/overview',
+    operationId: 'getDashboardOverview',
+    summary: 'Dashboard overview read model',
+    description:
+      'Returns aggregated overview read model including latest metric values, availability states, historical BMI, period-over-period comparison, trend series with gap preservation, recent entries, and data freshness.',
+    request: {
+      query: dashboardOverviewQuerySchema,
+    },
+    responses: {
+      200: {
+        description: 'Dashboard overview payload',
+        content: {
+          'application/json': {
+            schema: DashboardOverviewResponse,
+          },
+        },
+      },
+      401: {
+        description: 'Unauthorized (RFC 9457)',
+        content: {
+          'application/problem+json': {
+            schema: ProblemDetails,
+          },
+        },
+      },
+      422: {
+        description: 'Validation failed for query parameters (RFC 9457)',
         content: {
           'application/problem+json': {
             schema: ProblemDetails,

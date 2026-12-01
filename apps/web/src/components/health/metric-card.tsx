@@ -3,10 +3,13 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ProvenanceBadge } from './provenance-badge';
 import { EstimateBadge } from './estimate-badge';
+import { CalculatedBadge } from './calculated-badge';
 import type { ProvenanceMetadata } from './provenance-sheet';
+import type { MetricComparison } from '@vitaliq/contracts';
 import { cn } from '@/lib/utils';
 
-export type MetricAvailability = 'available' | 'no_data' | 'permission_revoked' | 'not_supported';
+export type MetricAvailability =
+  'available' | 'no_data' | 'permission_revoked' | 'unsupported' | 'not_supported';
 
 export interface MetricCardProps {
   title: string;
@@ -14,10 +17,12 @@ export interface MetricCardProps {
   unit?: string | null;
   source?: string | null;
   isEstimate?: boolean;
+  isCalculated?: boolean;
   measuredAt?: string | Date | null;
   availability?: MetricAvailability;
   secondaryText?: string | null;
   provenance?: ProvenanceMetadata | null;
+  comparison?: MetricComparison | null;
   className?: string;
 }
 
@@ -27,10 +32,12 @@ export function MetricCard({
   unit,
   source,
   isEstimate,
+  isCalculated,
   measuredAt,
   availability = 'available',
   secondaryText,
   provenance,
+  comparison,
   className,
 }: MetricCardProps) {
   const isMissing = value === null || value === undefined || availability === 'no_data';
@@ -53,12 +60,16 @@ export function MetricCard({
   const formattedTime = formatTimestamp(measuredAt);
 
   return (
-    <Card className={cn('overflow-hidden transition-shadow hover:shadow-md', className)}>
+    <Card
+      data-testid={`metric-card-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+      className={cn('overflow-hidden transition-shadow hover:shadow-md', className)}
+    >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {title}
         </CardTitle>
         <div className="flex items-center gap-1.5">
+          {isCalculated && <CalculatedBadge />}
           {isEstimate && <EstimateBadge />}
           {(source || provenance) && <ProvenanceBadge source={source} metadata={provenance} />}
         </div>
@@ -72,10 +83,12 @@ export function MetricCard({
             </span>
             <p className="text-xs text-slate-500">Enable in device settings to view data</p>
           </div>
-        ) : availability === 'not_supported' ? (
+        ) : availability === 'unsupported' || availability === 'not_supported' ? (
           <div className="py-2">
             <span className="text-sm font-medium text-slate-500">Not supported</span>
-            <p className="text-xs text-slate-400">Not available on connected devices</p>
+            <p className="text-xs text-slate-400">
+              Not available on connected devices or yet scheduled
+            </p>
           </div>
         ) : isMissing ? (
           <div className="flex items-baseline space-x-1 py-1">
@@ -113,6 +126,35 @@ export function MetricCard({
 
         <div className="mt-2 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span>{secondaryText || (formattedTime ? `Recorded ${formattedTime}` : null)}</span>
+
+          {comparison && (
+            <span className="tabular-nums">
+              {comparison.state === 'available' && comparison.change !== null ? (
+                <span
+                  className={cn(
+                    'font-medium',
+                    comparison.change > 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : comparison.change < 0
+                        ? 'text-sky-600 dark:text-sky-400'
+                        : 'text-slate-500',
+                  )}
+                  aria-label={`Change vs previous period: ${comparison.change > 0 ? '+' : ''}${comparison.change}`}
+                >
+                  {comparison.change > 0 ? '+' : ''}
+                  {comparison.change}
+                  {comparison.percentage_change !== null
+                    ? ` (${comparison.percentage_change > 0 ? '+' : ''}${comparison.percentage_change}%)`
+                    : ''}{' '}
+                  vs prev
+                </span>
+              ) : comparison.state === 'no_baseline' ? (
+                <span className="text-slate-400" aria-label="No previous baseline available">
+                  No baseline
+                </span>
+              ) : null}
+            </span>
+          )}
         </div>
       </CardContent>
     </Card>

@@ -58,3 +58,6 @@ export * from './domain/exercise';
 
 // Domain: Sync
 export * from './domain/sync';
+
+// Domain: Dashboard
+export * from './domain/dashboard';
