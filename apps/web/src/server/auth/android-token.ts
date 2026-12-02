@@ -226,12 +226,22 @@ export async function rotateAndroidRefreshToken(params: {
     const now = new Date();
 
     // Reuse detection: we hold the per-token lock, so if the token is already revoked,
-    // it is a genuine replay — invalidate the entire family immediately.
+    // check whether it falls within the bounded 10-second grace period using PostgreSQL time.
+    // Within 10s: reject the duplicate without revoking the winner's family.
+    // After 10s: treat as a genuine replay and invalidate the entire family.
     if (currentRow.revokedAt) {
-      await tx
-        .update(androidRefreshTokens)
-        .set({ revokedAt: now, updatedAt: now })
-        .where(eq(androidRefreshTokens.familyId, currentRow.familyId));
+      const graceCheck = await tx.execute(
+        sql`SELECT (${androidRefreshTokens.revokedAt} > NOW() - INTERVAL '10 seconds') AS within_grace FROM ${androidRefreshTokens} WHERE ${androidRefreshTokens.id} = ${currentRow.id}`,
+      );
+      const withinGrace = Boolean(
+        (graceCheck.rows[0] as { within_grace?: boolean } | undefined)?.within_grace,
+      );
+      if (!withinGrace) {
+        await tx
+          .update(androidRefreshTokens)
+          .set({ revokedAt: now, updatedAt: now })
+          .where(eq(androidRefreshTokens.familyId, currentRow.familyId));
+      }
       return null;
     }
 
@@ -244,7 +254,7 @@ export async function rotateAndroidRefreshToken(params: {
     // Only the single request that transitions revoked_at from NULL to now receives a returned row.
     const claimed = await tx
       .update(androidRefreshTokens)
-      .set({ revokedAt: now, updatedAt: now })
+      .set({ revokedAt: sql`NOW()`, updatedAt: sql`NOW()` })
       .where(
         and(
           eq(androidRefreshTokens.id, currentRow.id),

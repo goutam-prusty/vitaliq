@@ -481,7 +481,19 @@ describe('T-004 Authentication Foundation and Owner Bootstrap Integration Tests'
     const rotatedContext = await resolveAuthContext(rotatedReq, db);
     expect(rotatedContext.user.id).toBe(bootstrappedOwner.userId);
 
-    // 9e. Token reuse detection: Replaying the old refresh token fails and revokes family!
+    // 9e. Token reuse detection:
+    // Within 10s grace period, duplicate is rejected without revoking family
+    const graceDuplicate = await rotateAndroidRefreshToken({
+      refreshToken: tokenPair.refreshToken,
+      dbInstance: db,
+    });
+    expect(graceDuplicate).toBeNull();
+    await expect(resolveAuthContext(rotatedReq, db)).resolves.toBeDefined();
+
+    // After 10s grace period, replaying the old refresh token fails and revokes family!
+    await db.execute(
+      sql`UPDATE ${androidRefreshTokens} SET revoked_at = NOW() - INTERVAL '15 seconds' WHERE revoked_at IS NOT NULL`,
+    );
     const reuseAttempt = await rotateAndroidRefreshToken({
       refreshToken: tokenPair.refreshToken, // Old revoked token
       dbInstance: db,
@@ -531,7 +543,10 @@ describe('T-004 Authentication Foundation and Owner Bootstrap Integration Tests'
     const winningContext = await resolveAuthContext(winningReq, db);
     expect(winningContext.user.id).toBe(bootstrappedOwner.userId);
 
-    // The old token cannot be used again
+    // The old token cannot be used again; after the 10s grace period it revokes the family!
+    await db.execute(
+      sql`UPDATE ${androidRefreshTokens} SET revoked_at = NOW() - INTERVAL '15 seconds' WHERE revoked_at IS NOT NULL`,
+    );
     const subsequentOldUse = await rotateAndroidRefreshToken({
       refreshToken: concurrentTokenPair.refreshToken,
       dbInstance: db,

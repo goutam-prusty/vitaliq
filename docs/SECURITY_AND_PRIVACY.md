@@ -41,6 +41,7 @@ Boundaries: Internet ↔ Vercel; Vercel ↔ Neon; Android device ↔ Internet; O
 - Password policy: length ≥ 12 recommended, breached-password check optional (P2), no composition rules theater.
 - Registration disabled once an owner exists (server enforced, not only hidden UI).
 - Sessions: cookie (web); bearer token (Android) with Keystore storage. Lifetimes (provisional): web idle 7 days / absolute 30 days; Android access token short-lived with rotating refresh (exact mechanism OD-05).
+  - **Refresh-token reuse grace period (10 seconds)**: Concurrent refresh requests for the same token can arrive across instances after the winning transaction commits. If a recently rotated refresh token is presented again within 10 seconds of its `revoked_at` timestamp (evaluated using PostgreSQL `NOW()`), the duplicate is rejected (`401`) without revoking the token family. Replays after 10 seconds revoke the entire token family. Trade-off: an attacker replaying a stolen token within 10 seconds of a legitimate rotation will not trigger family revocation, though they still cannot authenticate or obtain a successor token.
 - Password change/reset revokes other sessions. Password reset by email requires an email provider: **MVP uses no email service**; recovery is owner-run via a documented admin script/runbook (reset requires database/CLI access).
 - Second factor (TOTP or passkey): P2 but recommended before storing real data publicly (OD-05).
 - All auth events (`sign_in`, `sign_out`, `password_change`, `session_revoke`) → `audit_log` with hashed IP/UA.

@@ -156,7 +156,15 @@ describe('Cross-instance Android refresh token concurrency', () => {
     const payload = verifyAndroidAccessToken(winner.accessToken!);
     expect(await isAndroidTokenActive(payload!.familyId, db)).toBe(true);
 
-    // Genuine replay of the old token after winner committed
+    // Immediate duplicate within 10s grace period is rejected without revoking the family
+    const immediateDuplicate = await runWorkerRotation(pair.refreshToken);
+    expect(immediateDuplicate.success).toBe(false);
+    expect(await isAndroidTokenActive(payload!.familyId, db)).toBe(true);
+
+    // Genuine replay after the 10s grace period revokes the family
+    await db.execute(
+      sql`UPDATE ${androidRefreshTokens} SET revoked_at = NOW() - INTERVAL '15 seconds' WHERE ${androidRefreshTokens.familyId} = ${payload!.familyId} AND ${androidRefreshTokens.revokedAt} IS NOT NULL`,
+    );
     const replay = await runWorkerRotation(pair.refreshToken);
     expect(replay.success).toBe(false);
 
