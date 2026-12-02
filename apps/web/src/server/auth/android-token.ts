@@ -185,10 +185,25 @@ export async function rotateAndroidRefreshToken(params: {
   if (!tokenHash) return null;
 
   return await dbInstance.transaction(async (tx) => {
-    const existing = await tx
+    const initial = await tx
       .select()
       .from(androidRefreshTokens)
       .where(eq(androidRefreshTokens.tokenHash, tokenHash))
+      .limit(1);
+
+    const initialRow = initial[0];
+    if (!initialRow) return null;
+
+    // Serialize all refresh operations for the same token family across instances.
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext('android_refresh:' || ${initialRow.familyId}))`,
+    );
+
+    // Re-read after acquiring the family lock to observe the latest committed state.
+    const existing = await tx
+      .select()
+      .from(androidRefreshTokens)
+      .where(eq(androidRefreshTokens.id, initialRow.id))
       .limit(1);
 
     const row = existing[0];
@@ -196,13 +211,17 @@ export async function rotateAndroidRefreshToken(params: {
 
     const now = new Date();
 
-    // Reuse detection: If token was already revoked, someone is replaying an old token!
-    // Invalidate the entire family immediately!
+    // Reuse detection: if the token was already revoked before this request arrived,
+    // it is a genuine replay — invalidate the entire family immediately.
+    // If it was unrevoked on arrival and claimed while waiting for the family lock,
+    // it was a concurrent in-flight request: reject it without revoking the winner's family.
     if (row.revokedAt) {
-      await tx
-        .update(androidRefreshTokens)
-        .set({ revokedAt: now, updatedAt: now })
-        .where(eq(androidRefreshTokens.familyId, row.familyId));
+      if (initialRow.revokedAt) {
+        await tx
+          .update(androidRefreshTokens)
+          .set({ revokedAt: now, updatedAt: now })
+          .where(eq(androidRefreshTokens.familyId, row.familyId));
+      }
       return null;
     }
 
