@@ -339,7 +339,12 @@ describe('T-009 Synchronization API Integration Tests', () => {
       const [stored] = await db
         .select()
         .from(bloodPressureReadings)
-        .where(and(eq(bloodPressureReadings.id, bpId), eq(bloodPressureReadings.workspaceId, workspaceAId)))
+        .where(
+          and(
+            eq(bloodPressureReadings.id, bpId),
+            eq(bloodPressureReadings.workspaceId, workspaceAId),
+          ),
+        )
         .limit(1);
       expect(stored).toBeDefined();
       expect(stored?.systolicMmhg).toBe(120);
@@ -364,7 +369,12 @@ describe('T-009 Synchronization API Integration Tests', () => {
       const [key] = await db
         .select()
         .from(idempotencyKeys)
-        .where(and(eq(idempotencyKeys.workspaceId, workspaceAId), eq(idempotencyKeys.clientId, clientAId)))
+        .where(
+          and(
+            eq(idempotencyKeys.workspaceId, workspaceAId),
+            eq(idempotencyKeys.clientId, clientAId),
+          ),
+        )
         .limit(1);
 
       const opId = key!.clientOpId;
@@ -409,7 +419,12 @@ describe('T-009 Synchronization API Integration Tests', () => {
       const [key] = await db
         .select()
         .from(idempotencyKeys)
-        .where(and(eq(idempotencyKeys.workspaceId, workspaceAId), eq(idempotencyKeys.clientId, clientAId)))
+        .where(
+          and(
+            eq(idempotencyKeys.workspaceId, workspaceAId),
+            eq(idempotencyKeys.clientId, clientAId),
+          ),
+        )
         .limit(1);
 
       const opId = key!.clientOpId;
@@ -752,7 +767,12 @@ describe('T-009 Synchronization API Integration Tests', () => {
       const [existingBp] = await db
         .select()
         .from(bloodPressureReadings)
-        .where(and(eq(bloodPressureReadings.workspaceId, workspaceAId), eq(bloodPressureReadings.status, 'active')))
+        .where(
+          and(
+            eq(bloodPressureReadings.workspaceId, workspaceAId),
+            eq(bloodPressureReadings.status, 'active'),
+          ),
+        )
         .limit(1);
 
       const deleteOpId = nextUuidV7();
@@ -860,7 +880,10 @@ describe('T-009 Synchronization API Integration Tests', () => {
 
     it('S9: Returns 410 Gone with {"action":"full_resync"} strictly when cursor < horizon_seq', async () => {
       // Create a dedicated workspace to test compaction
-      const [testWs] = await db.insert(workspaces).values({ name: 'Compaction Test WS' }).returning();
+      const [testWs] = await db
+        .insert(workspaces)
+        .values({ name: 'Compaction Test WS' })
+        .returning();
       const testUser = crypto.randomUUID();
       await db.insert(users).values({
         id: testUser,
@@ -879,7 +902,10 @@ describe('T-009 Synchronization API Integration Tests', () => {
         userId: testUser,
         workspaceId: testWs!.id,
       });
-      const headers = { Authorization: `Bearer ${token.accessToken}`, 'Content-Type': 'application/json' };
+      const headers = {
+        Authorization: `Bearer ${token.accessToken}`,
+        'Content-Type': 'application/json',
+      };
       const clientId = nextUuidV7();
 
       // Register client
@@ -887,7 +913,12 @@ describe('T-009 Synchronization API Integration Tests', () => {
         new Request('http://localhost/api/v1/sync/clients/register', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ client_id: clientId, platform: 'android', label: 'Test Device', app_version: '1.0.0' }),
+          body: JSON.stringify({
+            client_id: clientId,
+            platform: 'android',
+            label: 'Test Device',
+            app_version: '1.0.0',
+          }),
         }),
       );
 
@@ -906,7 +937,13 @@ describe('T-009 Synchronization API Integration Tests', () => {
                   entity_type: 'blood_pressure_reading',
                   entity_id: nextUuidV7(),
                   op: 'upsert',
-                  data: { systolic_mmhg: 120 + i, diastolic_mmhg: 80, measured_at: '2026-11-29T10:00:00Z', tz_offset_minutes: 330, local_date: '2026-11-29' },
+                  data: {
+                    systolic_mmhg: 120 + i,
+                    diastolic_mmhg: 80,
+                    measured_at: '2026-11-29T10:00:00Z',
+                    tz_offset_minutes: 330,
+                    local_date: '2026-11-29',
+                  },
                 },
               ],
             }),
@@ -954,7 +991,10 @@ describe('T-009 Synchronization API Integration Tests', () => {
     });
 
     it('S9c & S9d: Handles total compaction and post-compaction arrivals correctly', async () => {
-      const [testWs] = await db.insert(workspaces).values({ name: 'Total Compaction WS' }).returning();
+      const [testWs] = await db
+        .insert(workspaces)
+        .values({ name: 'Total Compaction WS' })
+        .returning();
       const testUser = crypto.randomUUID();
       await db.insert(users).values({
         id: testUser,
@@ -962,21 +1002,31 @@ describe('T-009 Synchronization API Integration Tests', () => {
         email: 'totalcompact@vitaliq.test',
         emailVerified: true,
       });
-      await db.insert(workspaceMembers).values({ workspaceId: testWs!.id, userId: testUser, role: 'owner' });
+      await db
+        .insert(workspaceMembers)
+        .values({ workspaceId: testWs!.id, userId: testUser, role: 'owner' });
       await seedWorkspaceDataSources(db, testWs!.id);
 
       const token = await issueAndroidTokenPair({
         userId: testUser,
         workspaceId: testWs!.id,
       });
-      const headers = { Authorization: `Bearer ${token.accessToken}`, 'Content-Type': 'application/json' };
+      const headers = {
+        Authorization: `Bearer ${token.accessToken}`,
+        'Content-Type': 'application/json',
+      };
       const clientId = nextUuidV7();
 
       await registerClientRoute(
         new Request('http://localhost/api/v1/sync/clients/register', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ client_id: clientId, platform: 'android', label: 'Test Device', app_version: '1.0.0' }),
+          body: JSON.stringify({
+            client_id: clientId,
+            platform: 'android',
+            label: 'Test Device',
+            app_version: '1.0.0',
+          }),
         }),
       );
 
@@ -993,7 +1043,13 @@ describe('T-009 Synchronization API Integration Tests', () => {
                 entity_type: 'blood_pressure_reading',
                 entity_id: nextUuidV7(),
                 op: 'upsert',
-                data: { systolic_mmhg: 120, diastolic_mmhg: 80, measured_at: '2026-11-29T10:00:00Z', tz_offset_minutes: 330, local_date: '2026-11-29' },
+                data: {
+                  systolic_mmhg: 120,
+                  diastolic_mmhg: 80,
+                  measured_at: '2026-11-29T10:00:00Z',
+                  tz_offset_minutes: 330,
+                  local_date: '2026-11-29',
+                },
               },
             ],
           }),
@@ -1046,7 +1102,13 @@ describe('T-009 Synchronization API Integration Tests', () => {
                 entity_type: 'blood_pressure_reading',
                 entity_id: nextUuidV7(),
                 op: 'upsert',
-                data: { systolic_mmhg: 130, diastolic_mmhg: 85, measured_at: '2026-11-29T15:00:00Z', tz_offset_minutes: 330, local_date: '2026-11-29' },
+                data: {
+                  systolic_mmhg: 130,
+                  diastolic_mmhg: 85,
+                  measured_at: '2026-11-29T15:00:00Z',
+                  tz_offset_minutes: 330,
+                  local_date: '2026-11-29',
+                },
               },
             ],
           }),
@@ -1078,7 +1140,10 @@ describe('T-009 Synchronization API Integration Tests', () => {
     });
 
     it('enforces horizon monotonicity and refuses to advance when 0 rows are deleted', async () => {
-      const [testWs] = await db.insert(workspaces).values({ name: 'Monotonicity Test WS' }).returning();
+      const [testWs] = await db
+        .insert(workspaces)
+        .values({ name: 'Monotonicity Test WS' })
+        .returning();
       const testUser = crypto.randomUUID();
       await db.insert(users).values({
         id: testUser,
@@ -1086,7 +1151,9 @@ describe('T-009 Synchronization API Integration Tests', () => {
         email: 'monotonic@vitaliq.test',
         emailVerified: true,
       });
-      await db.insert(workspaceMembers).values({ workspaceId: testWs!.id, userId: testUser, role: 'owner' });
+      await db
+        .insert(workspaceMembers)
+        .values({ workspaceId: testWs!.id, userId: testUser, role: 'owner' });
 
       // Compact on empty workspace (0 rows exist)
       const res1 = await compactWorkspaceChanges(db, testWs!.id, 500n);

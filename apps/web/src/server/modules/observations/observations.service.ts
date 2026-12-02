@@ -521,4 +521,3 @@ export async function getObservationById(
 
   return mapObservationRow(row, sourceRow, deviceRow);
 }
-

@@ -146,8 +146,5 @@ export const syncCompactionHorizons = pgTable('sync_compaction_horizons', {
   compactedAt: timestamp('compacted_at', { withTimezone: true, mode: 'string' })
     .notNull()
     .defaultNow(),
-  lastPrunedCount: integer('last_pruned_count')
-    .notNull()
-    .default(0),
+  lastPrunedCount: integer('last_pruned_count').notNull().default(0),
 });
-

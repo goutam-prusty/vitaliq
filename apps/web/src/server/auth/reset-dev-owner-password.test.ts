@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  assertDevelopmentEnvironment,
-  resetDevOwnerPassword,
-} from './reset-dev-owner-password';
+import { assertDevelopmentEnvironment, resetDevOwnerPassword } from './reset-dev-owner-password';
 
 vi.mock('server-only', () => ({}));
 
@@ -43,7 +40,8 @@ describe('assertDevelopmentEnvironment', () => {
     expect(() =>
       assertDevelopmentEnvironment({
         nodeEnv: 'development',
-        databaseUrl: 'postgresql://user:pass@ep-other-prod-1234.c-5.ap-southeast-1.aws.neon.tech/neondb',
+        databaseUrl:
+          'postgresql://user:pass@ep-other-prod-1234.c-5.ap-southeast-1.aws.neon.tech/neondb',
       }),
     ).toThrow(/allowlisted development endpoint/);
   });

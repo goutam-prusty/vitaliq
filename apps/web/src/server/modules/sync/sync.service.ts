@@ -362,7 +362,8 @@ export async function getSyncPull(
   query: SyncPullQuery,
 ): Promise<{ status: 200; data: SyncPullResponse } | { status: 410; data: SyncPull410Response }> {
   return await withTransaction(dbOrTx, async (tx) => {
-    const rawCursor = typeof query.cursor === 'string' ? BigInt(query.cursor) : BigInt(query.cursor ?? 0);
+    const rawCursor =
+      typeof query.cursor === 'string' ? BigInt(query.cursor) : BigInt(query.cursor ?? 0);
     const limit = Math.min(Math.max(Number(query.limit ?? 50), 1), 500);
 
     // 1. Evaluate persistent compaction horizon (ADR-018 Rule 1 & 2)
@@ -383,10 +384,7 @@ export async function getSyncPull(
     }
 
     // 2. Fetch incremental changes
-    const conditions = [
-      eq(syncChanges.workspaceId, workspaceId),
-      gt(syncChanges.seq, rawCursor),
-    ];
+    const conditions = [eq(syncChanges.workspaceId, workspaceId), gt(syncChanges.seq, rawCursor)];
 
     if (query.entity_types) {
       const types = query.entity_types
@@ -451,7 +449,11 @@ export async function getSyncPull(
             break;
           }
           case 'body_composition_measurement': {
-            const measurement = await getBodyCompositionMeasurementById(tx, workspaceId, r.entityId);
+            const measurement = await getBodyCompositionMeasurementById(
+              tx,
+              workspaceId,
+              r.entityId,
+            );
             if (measurement && !measurement.deleted_at) {
               entityData = measurement as unknown as Record<string, unknown>;
             } else {
@@ -504,7 +506,8 @@ export async function getSyncPull(
       });
     }
 
-    const nextCursor = pageRows.length > 0 ? Number(pageRows[pageRows.length - 1]!.seq) : Number(rawCursor);
+    const nextCursor =
+      pageRows.length > 0 ? Number(pageRows[pageRows.length - 1]!.seq) : Number(rawCursor);
 
     return {
       status: 200,
@@ -534,7 +537,11 @@ async function dispatchObservationPush(
 
   if (op.op === 'delete') {
     const [existing] = await tx
-      .select({ id: observations.id, version: observations.version, deletedAt: observations.deletedAt })
+      .select({
+        id: observations.id,
+        version: observations.version,
+        deletedAt: observations.deletedAt,
+      })
       .from(observations)
       .where(and(eq(observations.id, op.entity_id), eq(observations.workspaceId, workspaceId)))
       .limit(1);
@@ -599,7 +606,9 @@ async function dispatchObservationPush(
     const [manualSource] = await tx
       .select({ id: dataSources.id })
       .from(dataSources)
-      .where(and(eq(dataSources.workspaceId, workspaceId), eq(dataSources.sourceType, 'manual_entry')))
+      .where(
+        and(eq(dataSources.workspaceId, workspaceId), eq(dataSources.sourceType, 'manual_entry')),
+      )
       .limit(1);
 
     if (!manualSource) {
@@ -639,7 +648,9 @@ async function dispatchObservationPush(
     const [latestChange] = await tx
       .select({ seq: syncChanges.seq })
       .from(syncChanges)
-      .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, existingDedupe.id)))
+      .where(
+        and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, existingDedupe.id)),
+      )
       .orderBy(desc(syncChanges.seq))
       .limit(1);
 
@@ -663,7 +674,7 @@ async function dispatchObservationPush(
       ${op.entity_id}, ${workspaceId}, ${metricCode}, ${String(data.value_numeric)},
       ${data.original_value !== undefined && data.original_value !== null ? String(data.original_value) : null},
       ${(data.original_unit as string) ?? null},
-      ${String(data.start_at)}, ${String(data.end_at)}, ${Number(data.tz_offset_minutes)}, ${data.tz_id as string ?? null},
+      ${String(data.start_at)}, ${String(data.end_at)}, ${Number(data.tz_offset_minutes)}, ${(data.tz_id as string) ?? null},
       ${String(data.local_date)}, ${sourceId}, ${(data.device_id as string) ?? null},
       ${(data.data_origin as string) ?? null}, ${(data.external_id as string) ?? null},
       ${(data.external_updated_at as string) ?? null}, ${(data.recording_method as string) ?? null},
@@ -737,13 +748,23 @@ async function dispatchSingleOp(
             base_version: op.base_version,
           });
           if (!parsed.success) {
-            throw new ValidationError('Invalid blood pressure update payload', formatZodIssues(parsed.error.issues));
+            throw new ValidationError(
+              'Invalid blood pressure update payload',
+              formatZodIssues(parsed.error.issues),
+            );
           }
-          const updated = await patchBloodPressureReading(tx, workspaceId, op.entity_id, parsed.data as any);
+          const updated = await patchBloodPressureReading(
+            tx,
+            workspaceId,
+            op.entity_id,
+            parsed.data as any,
+          );
           const [change] = await tx
             .select({ seq: syncChanges.seq })
             .from(syncChanges)
-            .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+            .where(
+              and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+            )
             .orderBy(desc(syncChanges.seq))
             .limit(1);
           return {
@@ -755,13 +776,23 @@ async function dispatchSingleOp(
         }
         const parsed = bloodPressureCreateRequestSchema.safeParse(data);
         if (!parsed.success) {
-          throw new ValidationError('Invalid blood pressure create payload', formatZodIssues(parsed.error.issues));
+          throw new ValidationError(
+            'Invalid blood pressure create payload',
+            formatZodIssues(parsed.error.issues),
+          );
         }
-        const res = await putBloodPressureReading(tx, workspaceId, op.entity_id, parsed.data as any);
+        const res = await putBloodPressureReading(
+          tx,
+          workspaceId,
+          op.entity_id,
+          parsed.data as any,
+        );
         const [change] = await tx
           .select({ seq: syncChanges.seq })
           .from(syncChanges)
-          .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+          .where(
+            and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+          )
           .orderBy(desc(syncChanges.seq))
           .limit(1);
         return {
@@ -776,7 +807,9 @@ async function dispatchSingleOp(
       const [change] = await tx
         .select({ seq: syncChanges.seq, version: syncChanges.entityVersion })
         .from(syncChanges)
-        .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+        .where(
+          and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+        )
         .orderBy(desc(syncChanges.seq))
         .limit(1);
       return {
@@ -795,13 +828,23 @@ async function dispatchSingleOp(
             base_version: op.base_version,
           });
           if (!parsed.success) {
-            throw new ValidationError('Invalid glucose update payload', formatZodIssues(parsed.error.issues));
+            throw new ValidationError(
+              'Invalid glucose update payload',
+              formatZodIssues(parsed.error.issues),
+            );
           }
-          const updated = await patchGlucoseReading(tx, workspaceId, op.entity_id, parsed.data as any);
+          const updated = await patchGlucoseReading(
+            tx,
+            workspaceId,
+            op.entity_id,
+            parsed.data as any,
+          );
           const [change] = await tx
             .select({ seq: syncChanges.seq })
             .from(syncChanges)
-            .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+            .where(
+              and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+            )
             .orderBy(desc(syncChanges.seq))
             .limit(1);
           return {
@@ -813,13 +856,18 @@ async function dispatchSingleOp(
         }
         const parsed = glucoseCreateRequestSchema.safeParse(data);
         if (!parsed.success) {
-          throw new ValidationError('Invalid glucose create payload', formatZodIssues(parsed.error.issues));
+          throw new ValidationError(
+            'Invalid glucose create payload',
+            formatZodIssues(parsed.error.issues),
+          );
         }
         const res = await putGlucoseReading(tx, workspaceId, op.entity_id, parsed.data as any);
         const [change] = await tx
           .select({ seq: syncChanges.seq })
           .from(syncChanges)
-          .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+          .where(
+            and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+          )
           .orderBy(desc(syncChanges.seq))
           .limit(1);
         return {
@@ -834,7 +882,9 @@ async function dispatchSingleOp(
       const [change] = await tx
         .select({ seq: syncChanges.seq, version: syncChanges.entityVersion })
         .from(syncChanges)
-        .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+        .where(
+          and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+        )
         .orderBy(desc(syncChanges.seq))
         .limit(1);
       return {
@@ -849,13 +899,23 @@ async function dispatchSingleOp(
       if (op.op === 'upsert') {
         const parsed = bodyCompositionCreateRequestSchema.safeParse(data);
         if (!parsed.success) {
-          throw new ValidationError('Invalid body composition create payload', formatZodIssues(parsed.error.issues));
+          throw new ValidationError(
+            'Invalid body composition create payload',
+            formatZodIssues(parsed.error.issues),
+          );
         }
-        const res = await putBodyCompositionMeasurement(tx, workspaceId, op.entity_id, parsed.data as any);
+        const res = await putBodyCompositionMeasurement(
+          tx,
+          workspaceId,
+          op.entity_id,
+          parsed.data as any,
+        );
         const [change] = await tx
           .select({ seq: syncChanges.seq })
           .from(syncChanges)
-          .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+          .where(
+            and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+          )
           .orderBy(desc(syncChanges.seq))
           .limit(1);
         return {
@@ -870,7 +930,9 @@ async function dispatchSingleOp(
       const [change] = await tx
         .select({ seq: syncChanges.seq, version: syncChanges.entityVersion })
         .from(syncChanges)
-        .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+        .where(
+          and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+        )
         .orderBy(desc(syncChanges.seq))
         .limit(1);
       return {
@@ -885,13 +947,18 @@ async function dispatchSingleOp(
       if (op.op === 'upsert') {
         const parsed = sleepSessionCreateRequestSchema.safeParse(data);
         if (!parsed.success) {
-          throw new ValidationError('Invalid sleep session create payload', formatZodIssues(parsed.error.issues));
+          throw new ValidationError(
+            'Invalid sleep session create payload',
+            formatZodIssues(parsed.error.issues),
+          );
         }
         const res = await putSleepSession(tx, workspaceId, op.entity_id, parsed.data as any);
         const [change] = await tx
           .select({ seq: syncChanges.seq })
           .from(syncChanges)
-          .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+          .where(
+            and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+          )
           .orderBy(desc(syncChanges.seq))
           .limit(1);
         return {
@@ -906,7 +973,9 @@ async function dispatchSingleOp(
       const [change] = await tx
         .select({ seq: syncChanges.seq, version: syncChanges.entityVersion })
         .from(syncChanges)
-        .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+        .where(
+          and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+        )
         .orderBy(desc(syncChanges.seq))
         .limit(1);
       return {
@@ -921,13 +990,18 @@ async function dispatchSingleOp(
       if (op.op === 'upsert') {
         const parsed = exerciseSessionCreateRequestSchema.safeParse(data);
         if (!parsed.success) {
-          throw new ValidationError('Invalid exercise session create payload', formatZodIssues(parsed.error.issues));
+          throw new ValidationError(
+            'Invalid exercise session create payload',
+            formatZodIssues(parsed.error.issues),
+          );
         }
         const res = await putExerciseSession(tx, workspaceId, op.entity_id, parsed.data as any);
         const [change] = await tx
           .select({ seq: syncChanges.seq })
           .from(syncChanges)
-          .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+          .where(
+            and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+          )
           .orderBy(desc(syncChanges.seq))
           .limit(1);
         return {
@@ -942,7 +1016,9 @@ async function dispatchSingleOp(
       const [change] = await tx
         .select({ seq: syncChanges.seq, version: syncChanges.entityVersion })
         .from(syncChanges)
-        .where(and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)))
+        .where(
+          and(eq(syncChanges.workspaceId, workspaceId), eq(syncChanges.entityId, op.entity_id)),
+        )
         .orderBy(desc(syncChanges.seq))
         .limit(1);
       return {

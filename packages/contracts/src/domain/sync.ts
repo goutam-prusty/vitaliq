@@ -103,30 +103,18 @@ export const syncPushOpSchema = z
       example: '0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0020',
     }),
     op: syncOpTypeSchema,
-    base_version: z
-      .number()
-      .int()
-      .positive()
-      .nullable()
-      .optional()
-      .openapi({
-        description: 'Client base version for concurrency check on updates (null on create)',
-        example: 1,
-      }),
-    client_created_at: z
-      .string()
-      .optional()
-      .openapi({
-        description: 'Timestamp when the client outbox queued this operation',
-        example: '2026-11-29T20:59:00Z',
-      }),
-    data: z
-      .record(z.string(), z.unknown())
-      .nullable()
-      .optional()
-      .openapi({
-        description: 'Entity payload matching the domain REST schema (required for upsert, omitted for delete)',
-      }),
+    base_version: z.number().int().positive().nullable().optional().openapi({
+      description: 'Client base version for concurrency check on updates (null on create)',
+      example: 1,
+    }),
+    client_created_at: z.string().optional().openapi({
+      description: 'Timestamp when the client outbox queued this operation',
+      example: '2026-11-29T20:59:00Z',
+    }),
+    data: z.record(z.string(), z.unknown()).nullable().optional().openapi({
+      description:
+        'Entity payload matching the domain REST schema (required for upsert, omitted for delete)',
+    }),
   })
   .openapi({
     description: 'Single atomic outbox operation within a push batch',
@@ -140,12 +128,9 @@ export const syncPushRequestSchema = z
       description: 'Registered client UUID originating this batch',
       example: '0193f0c2-7b1e-7cc0-9a1e-4d2f2c5a0001',
     }),
-    ops: z
-      .array(syncPushOpSchema)
-      .max(200, 'Batch size cannot exceed 200 operations')
-      .openapi({
-        description: 'Ordered sequence of up to 200 outbox operations',
-      }),
+    ops: z.array(syncPushOpSchema).max(200, 'Batch size cannot exceed 200 operations').openapi({
+      description: 'Ordered sequence of up to 200 outbox operations',
+    }),
   })
   .openapi({
     description: 'Batch sync push request payload',
@@ -258,33 +243,19 @@ export type SyncPushResponse = z.infer<typeof syncPushResponseSchema>;
 
 export const syncPullQuerySchema = z
   .object({
-    cursor: z
-      .union([z.string(), z.number()])
-      .optional()
-      .default(0)
-      .openapi({
-        description: 'Highest sequence number already received by client (default 0)',
-        example: 10240,
-      }),
-    limit: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(500)
-      .optional()
-      .default(50)
-      .openapi({
-        description: 'Maximum changes to return (1-500, default 50)',
-        example: 50,
-      }),
-    entity_types: z
-      .string()
-      .optional()
-      .openapi({
-        description:
-          'Optional comma-separated entity types (diagnostic-only; mobile sync maintaining unified cursor must omit this)',
-        example: 'blood_pressure_reading,glucose_reading',
-      }),
+    cursor: z.union([z.string(), z.number()]).optional().default(0).openapi({
+      description: 'Highest sequence number already received by client (default 0)',
+      example: 10240,
+    }),
+    limit: z.coerce.number().int().min(1).max(500).optional().default(50).openapi({
+      description: 'Maximum changes to return (1-500, default 50)',
+      example: 50,
+    }),
+    entity_types: z.string().optional().openapi({
+      description:
+        'Optional comma-separated entity types (diagnostic-only; mobile sync maintaining unified cursor must omit this)',
+      example: 'blood_pressure_reading,glucose_reading',
+    }),
   })
   .openapi({
     description: 'Sync pull query parameters',
@@ -315,13 +286,9 @@ export const syncChangeItemSchema = z
       description: 'UTC ISO timestamp of the change',
       example: '2026-11-29T21:00:00Z',
     }),
-    data: z
-      .record(z.string(), z.unknown())
-      .nullable()
-      .optional()
-      .openapi({
-        description: 'Entity representation for upserts; null or omitted for deletes (tombstones)',
-      }),
+    data: z.record(z.string(), z.unknown()).nullable().optional().openapi({
+      description: 'Entity representation for upserts; null or omitted for deletes (tombstones)',
+    }),
   })
   .openapi({
     description: 'Single change-log record returned in pull page',
@@ -366,19 +333,15 @@ export type SyncPull410Response = z.infer<typeof syncPull410ResponseSchema>;
 // 4. Source State Telemetry
 // ==========================================
 
-export const syncSourceSchema = z
-  .enum(['samsung_health', 'health_connect'])
-  .openapi({
-    description: 'Mobile health data platform source',
-    example: 'samsung_health',
-  });
+export const syncSourceSchema = z.enum(['samsung_health', 'health_connect']).openapi({
+  description: 'Mobile health data platform source',
+  example: 'samsung_health',
+});
 
-export const syncPermissionStateSchema = z
-  .enum(['granted', 'denied', 'revoked'])
-  .openapi({
-    description: 'Permission state for data source',
-    example: 'granted',
-  });
+export const syncPermissionStateSchema = z.enum(['granted', 'denied', 'revoked']).openapi({
+  description: 'Permission state for data source',
+  example: 'granted',
+});
 
 export const syncSourceStateRequestSchema = z
   .object({

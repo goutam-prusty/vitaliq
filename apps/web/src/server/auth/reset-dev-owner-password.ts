@@ -10,10 +10,7 @@ export const ALLOWED_DEV_DB_HOSTS = new Set([
   'ep-ancient-snow-biah0cfe.c-5.ap-southeast-1.aws.neon.tech',
 ]);
 
-export const ALLOWED_DEV_OWNER_EMAILS = new Set([
-  'owner@vitaliq.dev',
-  'owner@vitaliq.test',
-]);
+export const ALLOWED_DEV_OWNER_EMAILS = new Set(['owner@vitaliq.dev', 'owner@vitaliq.test']);
 
 export interface EnvValidationInput {
   nodeEnv?: string;
