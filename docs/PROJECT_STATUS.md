@@ -51,7 +51,7 @@
 
 ## 2. Reality check (what is NOT done)
 
-- **Task T-013 (Android Foundation):** `owner_accepted` (pending remote CI)
+- **Task T-013 (Android Foundation):** `complete` (owner_accepted, CI run `46813301599` passed)
   - **Implemented:** Gradle multi-module project (`:app`, `:core:model`, `:core:common`, `:core:network`) with AGP 8.9.1 / Gradle 8.11.1 / `compileSdk 36` / `targetSdk 36` / `minSdk 28`, Hilt, Compose Material 3 theme, navigation shell, sign-in screen, Retrofit/OkHttp with OD-05 single-refresh `TokenAuthenticator`, DataStore + Tink AES256-GCM token storage, RFC 9457 Problem Details parsing, contract fixture & unit tests, and `android-foundation` CI job.
   - **Locally tested:** Clean debug build (`:app:assembleDebug`) and unit tests (`testDebugUnitTest :core:model:test`, including `AuthRepositoryAndRefreshTest` covering refresh rotation and concurrent 401 serialization) pass locally.
   - **Device-verified (Galaxy A55):** Live sign-in (`POST /api/v1/auth/android/token` 200), encrypted session persistence across `am force-stop` and cold relaunch, server sign-out/revocation (`POST /api/v1/auth/android/revoke` 200), and signed-out state after cold relaunch verified. Live refresh was not triggered on-device (no protected-endpoint UI in T-013).
@@ -111,7 +111,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
 | **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted**; **T-009 accepted**. |
 | **M3 Web MVP (T-010–T-012)** | **Complete** | **T-010 accepted**; **T-011 accepted**; **T-012 accepted (visual review deferred; pending commit/merge to `main`)**. |
-| M4 Android offline (T-013–T-015) | In progress (T-013 accepted) | T-013 implemented, device-verified, and owner-accepted; pending remote CI. |
+| M4 Android offline (T-013–T-015) | In progress (T-013 complete, T-014 starting) | T-013 implemented, device-verified, owner-accepted, and CI-verified (`46813301599`). |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
 | M6 Device sources (T-021–T-024) | Not started (gated) | |
 | M7 Release (T-025–T-028) | Not started | |
