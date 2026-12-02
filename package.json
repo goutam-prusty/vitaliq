@@ -23,7 +23,8 @@
     "db:generate": "pnpm --filter @vitaliq/web db:generate",
     "db:migrate": "pnpm --filter @vitaliq/web db:migrate",
     "db:seed": "pnpm --filter @vitaliq/web db:seed",
-    "bootstrap:owner": "pnpm --filter @vitaliq/web bootstrap:owner"
+    "bootstrap:owner": "pnpm --filter @vitaliq/web bootstrap:owner",
+    "reset:dev-owner-password": "pnpm --filter @vitaliq/web reset:dev-owner-password"
   },
   "devDependencies": {
     "@redocly/cli": "2.84.0",

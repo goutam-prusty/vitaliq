@@ -14,7 +14,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/server/db/migrate.ts",
     "db:seed": "tsx src/server/db/seed.ts",
-    "bootstrap:owner": "tsx --conditions react-server src/server/auth/bootstrap-owner-cli.ts"
+    "bootstrap:owner": "tsx --conditions react-server src/server/auth/bootstrap-owner-cli.ts",
+    "reset:dev-owner-password": "tsx --conditions react-server src/server/auth/reset-dev-owner-password-cli.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

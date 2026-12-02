@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="sharedpref" path="vitaliq_auth_master_key_prefs.xml" />
+    <exclude domain="file" path="datastore/vitaliq_auth_prefs.preferences_pb" />
+</full-backup-content>

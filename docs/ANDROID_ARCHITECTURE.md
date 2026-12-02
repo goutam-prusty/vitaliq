@@ -183,3 +183,11 @@ Personal use: signed debug/release APK installed manually or through internal te
 ## 14. Limitations summary
 
 Samsung SDK access unverified; Health Connect 30-day default window; no background BLE; Samsung steps aggregate-only; metrics beyond verified lists marked unavailable.
+
+
+## T-013 Foundation Implementation (2026-12-01)
+
+- **Toolchain & SDK:** Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, JDK 21, `minSdk = 28`, `compileSdk = 36`, `targetSdk = 36`.
+- **Modules:** `:app`, `:core:model`, `:core:common`, `:core:network`.
+- **Libraries:** Jetpack Compose BOM `2024.11.00`, Material 3, Hilt `2.52`, Navigation Compose `2.8.4`, Retrofit `2.11.0`, OkHttp `4.12.0`, `kotlinx.serialization` `1.7.3`, DataStore Preferences `1.1.1`, Google Tink `1.15.0`.
+- **Token Storage:** `TinkTokenStorage` encrypts serialized `AuthTokens` using Tink `AES256_GCM` AEAD with an Android Keystore-backed master key (`android-keystore://vitaliq_auth_master_key`) and stores the Base64 ciphertext in DataStore Preferences (`vitaliq_auth_prefs`), failing closed (clearing stored material) on key invalidation or corruption.

@@ -161,7 +161,7 @@ Dashboard shows `unsupported`/`no_data` instead of guessing; no metric is displa
 |---|---|---|---|
 | OD-01 | Hosting: accept Vercel Hobby (non-commercial) and which DNS/registrar manages `goutamprusty.com`? | Hobby; Pro $20/mo; other host | Hobby while personal; confirm registrar/DNS access |
 | OD-02 | Exact devices: phone model, Android version, Samsung Health version, Galaxy Watch/Ring model | — | Provide before T-021 |
-| OD-03 | Android minSdk and distribution (sideload APK vs Play Store) | minSdk 28 or higher; sideload or internal/Play | Sideload personal build; minSdk 28 (or 30+ if owner device allows, to simplify Health Connect/BLE) |
+| OD-03 | Android minSdk and distribution (sideload APK vs Play Store) | minSdk 28 or higher; sideload or internal/Play | **Closed (T-013, 2026-12-01):** `minSdk 28`, personal use, manual APK sideloading. |
 | OD-04 | Doctor 360: when will protocol, algorithm and golden vectors be delivered; is the algorithm shareable with an AI coding tool? | — | Before T-024; share via private docs with synthetic example frames |
 | OD-05 | Android auth mechanism and 2FA timing | Better Auth bearer plugin; custom access/refresh tokens; pull TOTP/passkey into MVP | **Resolved in T-004**: 15-min HMAC-SHA256 access tokens + 30-day rotating refresh tokens with token family reuse detection and server-side revocation. Better Auth bearer plugin active for native session bearer. TOTP/passkey deferred to P2. |
 | OD-06 | Object storage provider for backups (and later lab files) | Cloudflare R2; Backblaze B2; AWS S3 | R2 or B2 free tier (verify terms) |

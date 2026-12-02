@@ -51,7 +51,12 @@
 
 ## 2. Reality check (what is NOT done)
 
-- Tasks T-012 through T-028 are not started.
+- **Task T-013 (Android Foundation):** `owner_accepted` (pending remote CI)
+  - **Implemented:** Gradle multi-module project (`:app`, `:core:model`, `:core:common`, `:core:network`) with AGP 8.9.1 / Gradle 8.11.1 / `compileSdk 36` / `targetSdk 36` / `minSdk 28`, Hilt, Compose Material 3 theme, navigation shell, sign-in screen, Retrofit/OkHttp with OD-05 single-refresh `TokenAuthenticator`, DataStore + Tink AES256-GCM token storage, RFC 9457 Problem Details parsing, contract fixture & unit tests, and `android-foundation` CI job.
+  - **Locally tested:** Clean debug build (`:app:assembleDebug`) and unit tests (`testDebugUnitTest :core:model:test`, including `AuthRepositoryAndRefreshTest` covering refresh rotation and concurrent 401 serialization) pass locally.
+  - **Device-verified (Galaxy A55):** Live sign-in (`POST /api/v1/auth/android/token` 200), encrypted session persistence across `am force-stop` and cold relaunch, server sign-out/revocation (`POST /api/v1/auth/android/revoke` 200), and signed-out state after cold relaunch verified. Live refresh was not triggered on-device (no protected-endpoint UI in T-013).
+  - **Owner acceptance:** Accepted (2026-12-02).
+  - **CI verified:** Pending remote GitHub Actions execution (`android-foundation`).
 - No production deployment completed. Domain `health.goutamprusty.com` is not configured.
 - No hardware integration verified (Doctor 360, Samsung Health, Health Connect, BLE).
 - **Doctor 360 protocol and algorithm are awaiting owner-provided implementation details** (OD-04).
@@ -89,7 +94,7 @@ Decisions ADR-001, 004, 006, 009, 010, 011, 014, 015 and provisional ADR-010-A/B
 
 ## 5. Pending decisions (owner)
 
-OD-02 devices · OD-03 minSdk/distribution · OD-04 Doctor 360 spec · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention (remains Proposed/Open; ADR-018 defines the compaction horizon mechanism, but the operational retention duration and automated background pruning remain unapproved) · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3. (OD-05 Android auth and OD-10 rate-limit storage resolved in T-004).
+OD-02 devices · OD-04 Doctor 360 spec · OD-06 object storage · OD-07 OFF · OD-08 Room encryption · OD-09 backups · OD-11 heart-rate granularity · OD-12 RLS · OD-13 retention (remains Proposed/Open; ADR-018 defines the compaction horizon mechanism, but the operational retention duration and automated background pruning remain unapproved) · OD-14 error tracking · OD-15, OD-16 minor. Details and recommended defaults: ARCHITECTURE_DECISIONS §3. (OD-03 minSdk 28 & personal sideloading resolved in T-013; OD-05 Android auth and OD-10 rate-limit storage resolved in T-004).
 
 **Blocking the next task (T-005):** Coordinator review and formal acceptance of T-004.
 
@@ -106,7 +111,7 @@ Technical facts checked 2026-11-28 (see PLANNING_ANALYSIS §1 and TECH_VERSIONS)
 | **M1 Foundation (T-001–T-005)** | **Complete** | **T-001 accepted**; **T-002 accepted**; **T-003 accepted**; **T-004 accepted**; **T-005 accepted**. |
 | **M2 Core data APIs (T-006–T-009)** | **Complete** | **T-006 accepted**; **T-007 accepted**; **T-008 accepted**; **T-009 accepted**. |
 | **M3 Web MVP (T-010–T-012)** | **Complete** | **T-010 accepted**; **T-011 accepted**; **T-012 accepted (visual review deferred; pending commit/merge to `main`)**. |
-| M4 Android offline (T-013–T-015) | Blocked (pending T-012 commit/merge) | Awaits T-012 commit/merge into `main` before T-013 is started. |
+| M4 Android offline (T-013–T-015) | In progress (T-013 accepted) | T-013 implemented, device-verified, and owner-accepted; pending remote CI. |
 | M5 Nutrition + labs (T-016–T-020) | Not started | |
 | M6 Device sources (T-021–T-024) | Not started (gated) | |
 | M7 Release (T-025–T-028) | Not started | |
