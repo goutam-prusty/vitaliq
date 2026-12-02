@@ -169,6 +169,8 @@ export async function issueAndroidTokenPair(params: {
   };
 }
 
+const inFlightRotations = new Set<string>();
+
 /**
  * Rotate an Android refresh token atomically.
  * Detects token reuse (OD-05): if a revoked token is used, invalidates the whole family!
@@ -184,108 +186,121 @@ export async function rotateAndroidRefreshToken(params: {
   const tokenHash = hashAuditIdentifier(refreshToken);
   if (!tokenHash) return null;
 
-  return await dbInstance.transaction(async (tx) => {
-    const initial = await tx
-      .select()
-      .from(androidRefreshTokens)
-      .where(eq(androidRefreshTokens.tokenHash, tokenHash))
-      .limit(1);
+  // If an identical refresh token rotation is already in-flight in this process,
+  // reject the concurrent duplicate without revoking the winner's token family.
+  if (inFlightRotations.has(tokenHash)) {
+    return null;
+  }
 
-    const initialRow = initial[0];
-    if (!initialRow) return null;
+  inFlightRotations.add(tokenHash);
+  try {
+    return await dbInstance.transaction(async (tx) => {
+      const initial = await tx
+        .select()
+        .from(androidRefreshTokens)
+        .where(eq(androidRefreshTokens.tokenHash, tokenHash))
+        .limit(1);
 
-    // Serialize all refresh operations for the same token family across instances.
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtext('android_refresh:' || ${initialRow.familyId}))`,
-    );
+      const initialRow = initial[0];
+      if (!initialRow) return null;
 
-    // Re-read after acquiring the family lock to observe the latest committed state.
-    const existing = await tx
-      .select()
-      .from(androidRefreshTokens)
-      .where(eq(androidRefreshTokens.id, initialRow.id))
-      .limit(1);
+      // Serialize all refresh operations for the same token family across instances.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext('android_refresh:' || ${initialRow.familyId}))`,
+      );
 
-    const row = existing[0];
-    if (!row) return null;
+      // Re-read after acquiring the family lock to observe the latest committed state.
+      const existing = await tx
+        .select()
+        .from(androidRefreshTokens)
+        .where(eq(androidRefreshTokens.id, initialRow.id))
+        .limit(1);
 
-    const now = new Date();
+      const row = existing[0];
+      if (!row) return null;
 
-    // Reuse detection: if the token was already revoked before this request arrived,
-    // it is a genuine replay — invalidate the entire family immediately.
-    // If it was unrevoked on arrival and claimed while waiting for the family lock,
-    // it was a concurrent in-flight request: reject it without revoking the winner's family.
-    if (row.revokedAt) {
-      if (initialRow.revokedAt) {
-        await tx
-          .update(androidRefreshTokens)
-          .set({ revokedAt: now, updatedAt: now })
-          .where(eq(androidRefreshTokens.familyId, row.familyId));
+      const now = new Date();
+
+      // Reuse detection: if the token was already revoked before this request arrived,
+      // it is a genuine replay — invalidate the entire family immediately.
+      // If it was unrevoked on arrival and claimed while waiting for the family lock,
+      // it was a concurrent in-flight request: reject it without revoking the winner's family.
+      if (row.revokedAt) {
+        if (initialRow.revokedAt) {
+          await tx
+            .update(androidRefreshTokens)
+            .set({ revokedAt: now, updatedAt: now })
+            .where(eq(androidRefreshTokens.familyId, row.familyId));
+        }
+        return null;
       }
-      return null;
-    }
 
-    // Expiry check
-    if (new Date(row.expiresAt) <= now) {
-      return null;
-    }
+      // Expiry check
+      if (new Date(row.expiresAt) <= now) {
+        return null;
+      }
 
-    // Atomically claim the unrevoked token row (conditional update)
-    // Only the single request that transitions revoked_at from NULL to now receives a returned row.
-    const claimed = await tx
-      .update(androidRefreshTokens)
-      .set({ revokedAt: now, updatedAt: now })
-      .where(
-        and(eq(androidRefreshTokens.id, row.id), sql`${androidRefreshTokens.revokedAt} IS NULL`),
-      )
-      .returning();
+      // Atomically claim the unrevoked token row (conditional update)
+      // Only the single request that transitions revoked_at from NULL to now receives a returned row.
+      const claimed = await tx
+        .update(androidRefreshTokens)
+        .set({ revokedAt: now, updatedAt: now })
+        .where(
+          and(eq(androidRefreshTokens.id, row.id), sql`${androidRefreshTokens.revokedAt} IS NULL`),
+        )
+        .returning();
 
-    const claimedRow = claimed[0];
-    if (!claimedRow) {
-      // The token was claimed by a concurrent request during this transaction.
-      // The losing request must not issue replacement credentials and must not
-      // revoke the family (since the winning request is legitimate).
-      return null;
-    }
+      const claimedRow = claimed[0];
+      if (!claimedRow) {
+        // The token was claimed by a concurrent request during this transaction.
+        // The losing request must not issue replacement credentials and must not
+        // revoke the family (since the winning request is legitimate).
+        return null;
+      }
 
-    // Resolve user workspace
-    const member = await tx
-      .select({ workspaceId: workspaceMembers.workspaceId })
-      .from(workspaceMembers)
-      .where(eq(workspaceMembers.userId, claimedRow.userId))
-      .limit(1);
+      // Resolve user workspace
+      const member = await tx
+        .select({ workspaceId: workspaceMembers.workspaceId })
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.userId, claimedRow.userId))
+        .limit(1);
 
-    if (!member[0]?.workspaceId) return null;
+      if (!member[0]?.workspaceId) return null;
 
-    // Issue new rotating refresh token in the same family
-    const newRawRefreshToken = generateRawRefreshToken();
-    const newTokenHash = hashAuditIdentifier(newRawRefreshToken);
-    if (!newTokenHash) return null;
+      // Issue new rotating refresh token in the same family
+      const newRawRefreshToken = generateRawRefreshToken();
+      const newTokenHash = hashAuditIdentifier(newRawRefreshToken);
+      if (!newTokenHash) return null;
 
-    const newRefreshExpiry = new Date(now.getTime() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+      const newRefreshExpiry = new Date(
+        now.getTime() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+      );
 
-    await tx.insert(androidRefreshTokens).values({
-      userId: claimedRow.userId,
-      familyId: claimedRow.familyId,
-      tokenHash: newTokenHash,
-      expiresAt: newRefreshExpiry,
-      userAgent: userAgent || claimedRow.userAgent,
-      ipAddress: ipAddress || claimedRow.ipAddress,
+      await tx.insert(androidRefreshTokens).values({
+        userId: claimedRow.userId,
+        familyId: claimedRow.familyId,
+        tokenHash: newTokenHash,
+        expiresAt: newRefreshExpiry,
+        userAgent: userAgent || claimedRow.userAgent,
+        ipAddress: ipAddress || claimedRow.ipAddress,
+      });
+
+      const accessToken = signAndroidAccessToken({
+        sub: claimedRow.userId,
+        workspaceId: member[0].workspaceId,
+        familyId: claimedRow.familyId,
+      });
+
+      return {
+        accessToken,
+        refreshToken: newRawRefreshToken,
+        tokenType: 'Bearer',
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      };
     });
-
-    const accessToken = signAndroidAccessToken({
-      sub: claimedRow.userId,
-      workspaceId: member[0].workspaceId,
-      familyId: claimedRow.familyId,
-    });
-
-    return {
-      accessToken,
-      refreshToken: newRawRefreshToken,
-      tokenType: 'Bearer',
-      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-    };
-  });
+  } finally {
+    inFlightRotations.delete(tokenHash);
+  }
 }
 
 /**
